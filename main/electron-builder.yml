@@ -18,6 +18,9 @@ extraMetadata:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  artifactName: "PoEden-Overlay-${version}-windows-setup.${ext}"
+portable:
+  artifactName: "PoEden-Overlay-${version}-windows-portable.${ext}"
 win:
   target:
     - "nsis"
@@ -33,5 +36,6 @@ mac:
   identity: null
   x64ArchFiles: "*"
 appImage:
+  artifactName: "PoEden-Overlay-${version}-linux-${arch}.${ext}"
   executableArgs:
     - "--sandbox"

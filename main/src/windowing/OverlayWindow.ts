@@ -1,5 +1,6 @@
 import path from "path";
-import { app, BrowserWindow, dialog, shell, Menu } from "electron";
+import { setTimeout as sleep } from "node:timers/promises";
+import { app, BrowserWindow, dialog, screen, shell, Menu } from "electron";
 import {
   OverlayController,
   OVERLAY_WINDOW_OPTS,
@@ -12,6 +13,8 @@ import { KWinBridge, type GameInfo, type HotkeyPress } from "./KWinBridge";
 /** Windows lose and gain the focus one after the other, not at once. */
 const FOCUS_SETTLE_MS = 150;
 const GAME_FOCUS_TIMEOUT_MS = 2000;
+/** What Windows takes to draw the desktop without the overlay, with margin */
+const REDRAW_MS = 150;
 
 export class OverlayWindow {
   public isInteractable = false;
@@ -184,6 +187,23 @@ export class OverlayWindow {
       return await task();
     } finally {
       this.assertOverlayActive();
+    }
+  }
+
+  /**
+   * For Windows, where the picture is taken from the desktop. The overlay moves
+   * out of it instead of hiding: that way the focus does not change.
+   */
+  async withOverlayAside<T>(task: () => T): Promise<T> {
+    const right = Math.max(
+      ...screen.getAllDisplays().map(({ bounds }) => bounds.x + bounds.width),
+    );
+    this.window?.setPosition(right + 100, 0);
+    try {
+      await sleep(REDRAW_MS);
+      return task();
+    } finally {
+      this.poeWindow.placeOverlay();
     }
   }
 

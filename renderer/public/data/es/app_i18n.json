@@ -503,7 +503,7 @@
     "read_ok": "Leído: {0} casilleros, {1} cartas, {2} medallones.",
     "read_uncertain": "Revisa a mano: {0}.",
     "read_not-found": "No se ve la consola del templo. Ábrela en el juego y vuelve a intentarlo.",
-    "read_unavailable": "Por ahora solo se puede leer la pantalla en KDE con el juego en Wayland.",
+    "read_unavailable": "Por ahora solo se puede leer la pantalla en Windows, o en KDE con el juego en Wayland.",
     "read_capture-failed": "No se pudo capturar la pantalla del juego.",
     "retry": "Reintentar",
     "connected": "Conectado a PoEden",
