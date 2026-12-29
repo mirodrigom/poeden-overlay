@@ -1,0 +1,17 @@
+name: 💡 An idea
+description: Something that you would like the overlay to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The moment in the game when you miss it
+    validations: { required: true }
+  - type: textarea
+    id: solution
+    attributes:
+      label: How do you imagine it?
+  - type: markdown
+    attributes:
+      value: "The overlay does not send messages for you, read the game's memory or do more than one action per key press. Ideas that need that cannot go in."

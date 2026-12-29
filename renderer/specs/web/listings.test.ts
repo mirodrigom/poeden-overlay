@@ -5,6 +5,7 @@ import { Host } from "@/web/background/IPC";
 import { createFilters } from "@/web/price-check/filters/create-item-filters";
 import {
   groupListings,
+  searchKey,
   searchListings,
   toBulkListings,
   toListing,
@@ -135,6 +136,30 @@ describe("listings", () => {
   });
 });
 
+describe("saved searches", () => {
+  const body = (...filters: object[]) => ({
+    query: { stats: [{ type: "and", filters }], status: { option: "online" } },
+  });
+  const life = { id: "life", value: { min: 50 } };
+  const fire = { id: "fire", value: { min: 20 } };
+
+  it("counts as the same search what finds the same", () => {
+    const key = searchKey(body({ ...life, disabled: false }, fire));
+    expect(searchKey(body(fire, life))).toBe(key);
+    expect(searchKey(body(life, fire, { id: "cold", disabled: true }))).toBe(
+      key,
+    );
+  });
+
+  it("does not mix searches that find something else", () => {
+    const key = searchKey(body(life, fire));
+    expect(searchKey(body(life))).not.toBe(key);
+    expect(searchKey(body({ ...life, value: { min: 51 } }, fire))).not.toBe(
+      key,
+    );
+  });
+});
+
 describe("a search", () => {
   beforeEach(async () => {
     setupTests();
@@ -154,7 +179,11 @@ describe("a search", () => {
     const item = parseClipboard(HeartOfTheWell.rawText)._unsafeUnwrap();
     const filters = createFilters(item, createTestCreateOptions());
     filters.trade.league = "Rise of the Abyssal";
-    const control = { isCurrent: () => true, onWait: () => {} };
+    const control = {
+      isCurrent: () => true,
+      onWait: () => {},
+      isRefresh: false,
+    };
     const run = async () => await searchListings(item, filters, [], control);
 
     expect((await run()).total).toBe(90);
@@ -164,6 +193,11 @@ describe("a search", () => {
       "www.pathofexile.com/fetch",
       "www.pathofexile.com/fetch",
     ]);
+
+    control.isRefresh = true;
+    await run();
+    expect(calls).toHaveLength(6);
+    control.isRefresh = false;
 
     // The page that checks the browser
     vi.mocked(Host.tradeSite).mockResolvedValue(

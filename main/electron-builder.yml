@@ -15,12 +15,13 @@ files:
     to: "."
 extraMetadata:
   main: "main.js"
+# Without the version, so releases/latest/download/<file> always works.
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-  artifactName: "PoEden-Overlay-${version}-windows-setup.${ext}"
+  artifactName: "PoEden-Overlay-windows-setup.${ext}"
 portable:
-  artifactName: "PoEden-Overlay-${version}-windows-portable.${ext}"
+  artifactName: "PoEden-Overlay-windows-portable.${ext}"
 win:
   target:
     - "nsis"
@@ -36,6 +37,6 @@ mac:
   identity: null
   x64ArchFiles: "*"
 appImage:
-  artifactName: "PoEden-Overlay-${version}-linux-${arch}.${ext}"
+  artifactName: "PoEden-Overlay-linux-${arch}.${ext}"
   executableArgs:
     - "--sandbox"

@@ -29,6 +29,8 @@ export interface Listing {
 export interface Listings {
   total: number;
   listed: Listing[];
+  /** When the site answered */
+  at: number;
 }
 
 export type SearchFailure =
@@ -50,6 +52,8 @@ export interface SearchControl {
   isCurrent: () => boolean;
   /** The limits of the site: when the search will go on */
   onWait: (until: number | null) => void;
+  /** Ask the site even if there is a saved answer */
+  isRefresh?: boolean;
 }
 
 const LIMITS = {
@@ -60,8 +64,9 @@ const LIMITS = {
 const PAGE_SIZE = 10;
 const SHOWN = 20;
 const BULK_SHOWN = 20;
-const CACHE_MS = 5 * 60_000;
-const cache = new Map<string, { at: number; value: Listings }>();
+/** In this computer only: PoEden's servers never get the listings. */
+const CACHE_MS = 15 * 60_000;
+const cache = new Map<string, Listings>();
 
 interface FetchedMod {
   description: string;
@@ -236,14 +241,43 @@ async function request<T>(
   return data;
 }
 
-async function cached(key: object, load: () => Promise<Listings>) {
+/**
+ * The same text for searches that find the same: without the stats that are
+ * off, and in any order.
+ */
+export function searchKey(value: unknown): string {
+  return JSON.stringify(value, (_, v: unknown) =>
+    Array.isArray(v)
+      ? v
+          .filter(
+            (entry) => !(entry as { disabled?: boolean } | null)?.disabled,
+          )
+          .map((entry) => searchKey(entry))
+          .sort()
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.entries(v)
+              .filter(([key, x]) => key !== "disabled" || x)
+              .sort(([a], [b]) => (a < b ? -1 : 1)),
+          )
+        : v,
+  );
+}
+
+async function cached(
+  kind: "search" | "exchange",
+  league: string,
+  body: object,
+  { isRefresh }: SearchControl,
+  load: () => Promise<Omit<Listings, "at">>,
+): Promise<Listings> {
   const now = Date.now();
   for (const [k, { at }] of cache) if (now - at > CACHE_MS) cache.delete(k);
-  const id = JSON.stringify(key);
-  const saved = cache.get(id);
-  if (saved) return saved.value;
-  const value = await load();
-  cache.set(id, { at: now, value });
+  const key = `${kind} ${poeWebApi()} ${league} ${searchKey(body)}`;
+  const saved = cache.get(key);
+  if (saved && !isRefresh) return saved;
+  const value = { ...(await load()), at: Date.now() };
+  cache.set(key, value);
   return value;
 }
 
@@ -256,7 +290,7 @@ export async function searchListings(
 ): Promise<Listings> {
   const body = createTradeRequest(filters, stats, item);
   const league = encodeURIComponent(filters.trade.league);
-  return await cached([body, league], async () => {
+  return await cached("search", league, body, control, async () => {
     const found = await request<{
       id: string;
       total: number;
@@ -283,7 +317,7 @@ export async function searchBulk(
 ): Promise<Listings> {
   const body = createBulkRequest(filters, item, [currency]);
   const league = encodeURIComponent(filters.trade.league);
-  return await cached([body, league], async () => {
+  return await cached("exchange", league, body, control, async () => {
     const { total, result } = await request<{
       total: number;
       result: Record<string, ExchangeListing>;
