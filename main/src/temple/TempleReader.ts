@@ -7,13 +7,14 @@ import { nativeImage } from "electron";
 import type { TempleReadResult } from "../../../ipc/types";
 import type { Logger } from "../RemoteLogger";
 import type { ServerEvents } from "../server";
+import type { GameWindow } from "../windowing/GameWindow";
 import type { OverlayWindow } from "../windowing/OverlayWindow";
 import { readTempleConsole, type Picture } from "./recognize";
 
 const CAPTURE_TIMEOUT_MS = 10_000;
 
 /**
- * Reads the Temple Console when the player asks for it. The picture is deleted
+ * Reads the Temple Console when the player asks for it. The picture is not kept
  * after reading it, and it never leaves the computer.
  */
 export class TempleReader {
@@ -23,6 +24,7 @@ export class TempleReader {
     private server: ServerEvents,
     private logger: Logger,
     private overlay: OverlayWindow,
+    private poeWindow: GameWindow,
   ) {
     this.server.onEventAnyClient("OVERLAY->MAIN::read-temple", () => {
       if (this.isBusy) return;
@@ -43,11 +45,30 @@ export class TempleReader {
   }
 
   private async read(): Promise<TempleReadResult> {
-    if (!this.overlay.canShowGameAlone) return { status: "unavailable" };
-    const picture = await this.overlay.withGameAlone(captureActiveWindow);
+    const picture = await this.capture();
+    if (!picture) return { status: "unavailable" };
     const reading = readTempleConsole(picture);
     return reading ? { status: "ok", ...reading } : { status: "not-found" };
   }
+
+  private async capture(): Promise<Picture | null> {
+    if (process.platform === "win32") {
+      return await this.overlay.withOverlayAside(() =>
+        captureFromDesktop(this.poeWindow),
+      );
+    }
+    if (!this.overlay.canShowGameAlone) return null;
+    return await this.overlay.withGameAlone(captureActiveWindow);
+  }
+}
+
+function captureFromDesktop(poeWindow: GameWindow): Picture {
+  const { width, height } = poeWindow.bounds;
+  const data = poeWindow.screenshot();
+  if (!data.length || data.length !== width * height * 4) {
+    throw new Error("The capture does not have the size of the game");
+  }
+  return { data, width, height, channels: 4, isBgr: true };
 }
 
 /** With the screenshot tool of KDE, which has permission to do it. */

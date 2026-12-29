@@ -11,7 +11,9 @@
     "fix": "eslint src --fix",
     "check-types": "tsc --noemit",
     "format": "prettier . --write ",
-    "test": "node --test specs/*.test.mjs"
+    "test": "node --test specs/*.test.mjs",
+    "screenshots": "node build/screenshots.mjs",
+    "release": "node build/release.mjs"
   },
   "author": {
     "name": "PoEden"

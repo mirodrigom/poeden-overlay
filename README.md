@@ -4,15 +4,37 @@ Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
 
 - **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. The rest show the listings of the trade site: choose the stats and search again.
 - **Services**: carries, ascendancies, leveling and the rest of what PoEden lists. Contacting a seller writes the message in the game chat, and you press Enter to send it.
-- **Vaal Temple**: the PoEden temple planner over the game. With your temple and the cards on offer, it says which to play and where. **Read screen** copies them from the Temple Console: it takes one capture when you click, reads it on your computer and deletes it. For now this needs KDE with the game on Wayland; otherwise, copy them by hand.
+- **Vaal Temple**: the PoEden temple planner over the game. With your temple and the cards on offer, it says which to play and where. **Read screen** copies them from the Temple Console: it takes one capture when you click, reads it on your computer and does not keep it. This works on Windows, and on KDE with the game on Wayland; otherwise, copy them by hand.
 
-<img src="./docs/images/services.png" width="448" alt="Services grouped in sections such as Pinnacle bosses and Ascendancy, each with its icon, price, reviews and a Contact button. One shows the message written in the game chat.">
+## Screenshots
 
-| Unique | Rare |
+**Services**, with the message for the seller written in the game chat:
+
+<img src="./docs/images/services.png" width="720" alt="Panel with the most searched services, their offers and prices. One offer shows the message for its seller.">
+
+| Price of a unique | Listings of a rare |
 | --- | --- |
-| <img src="./docs/images/price-unique.png" width="400" alt="A unique amulet with its price and the change over 7 days."> | <img src="./docs/images/price-rare.png" width="400" alt="A rare ring with the stats to search for."> |
+| <img src="./docs/images/price-unique.png" width="350" alt="A unique focus with its price, the change over 7 days and how to get it."> | <img src="./docs/images/price-rare.png" width="350" alt="A rare bow with the stats to search for and the listings found."> |
 
-The services and prices in these images are made up.
+**Vaal Temple**, after reading the screen:
+
+<img src="./docs/images/temple.png" width="720" alt="The temple planner with 18 tiles read from the Temple Console.">
+
+The services, sellers and prices in these images are made up.
+
+## Install
+
+Download it from [Releases](https://github.com/mirodrigom/poeden-overlay/releases):
+
+| File | For |
+| --- | --- |
+| `…-windows-setup.exe` | Windows, with an installer |
+| `…-windows-portable.exe` | Windows, without installing. It keeps its settings in `%APPDATA%`, not next to the file |
+| `…-linux-x86_64.AppImage` | Linux. Make it executable and open it |
+
+The files are not signed, so Windows shows "Windows protected your PC" the first time: choose **More info** and **Run anyway**. The app does not update itself.
+
+Run the game in **Windowed Fullscreen**. In exclusive fullscreen nothing can be drawn over it. If the game runs as administrator, the overlay has to as well.
 
 You need a PoEden API key. Create it in your PoEden settings and paste it in the overlay settings.
 
@@ -47,6 +69,17 @@ cd main && npm ci && npm run dev
 | Tests | `npx vitest run` | `npm test` |
 | Types | `npm run check-types` | `npm run check-types` |
 | Build | `npm run build` | `npm run build`, then `npm run package` |
+
+### Screenshots
+
+`npm run screenshots` in `main` makes the images of this page again, with the invented data of `main/build/demo`. Build the renderer first.
+
+### Releases
+
+1. Write what changed under "Unreleased" in [CHANGELOG.md](./CHANGELOG.md) and merge it to `main`.
+2. In `main`, run `npm run release -- 0.2.0`. It sets the version, commits, tags and pushes.
+
+GitHub Actions then builds the three files and publishes them. Before that, it installs the app on Windows and tries it over a fake game: hotkeys, price check, screen reading and chat. If something fails, nothing is published. The same check runs in every pull request.
 
 ## Credits
 

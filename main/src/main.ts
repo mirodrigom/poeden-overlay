@@ -97,7 +97,7 @@ let tray: AppTray;
         // eslint-disable-next-line no-new
         new OverlayVisibility(eventPipe, overlay);
         // eslint-disable-next-line no-new
-        new TempleReader(eventPipe, logger, overlay);
+        new TempleReader(eventPipe, logger, overlay, poeWindow);
         const shortcuts = await Shortcuts.create(
           logger,
           overlay,

@@ -53,6 +53,12 @@ export class GameWindow extends EventEmitter {
     });
   }
 
+  /** Puts the overlay over the game again, with the scale of its display. */
+  placeOverlay() {
+    OverlayController.events.emit("moveresize", OverlayController.targetBounds);
+  }
+
+  /** Only on Windows. BGRA pixels of the area of the desktop with the game. */
   screenshot() {
     return OverlayController.screenshot();
   }
