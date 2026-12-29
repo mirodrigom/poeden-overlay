@@ -12,7 +12,7 @@
           @click="choose(c)"
         >
           <img
-            :src="CURRENCIES[c].icon"
+            :src="currencyIcon(c)"
             :alt="CURRENCIES[c].name"
             :title="CURRENCIES[c].name"
             class="h-5 w-5 object-contain"
@@ -60,7 +60,7 @@
       </button>
     </div>
     <template v-else-if="found">
-      <p v-if="isWithoutStats" class="mb-2 text-orange-400">
+      <p v-if="wasWithoutStats" class="mb-2 text-orange-400">
         {{ t(":no_stats") }}
       </p>
       <p v-if="!found.listed.length" class="py-2 text-gray-400">
@@ -135,36 +135,44 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, watch } from "vue";
 import { useNow } from "@vueuse/core";
-import { ItemRarity, type ParsedItem } from "@/parser";
 import { Host } from "@/web/background/IPC";
-import { displayRounding, usePoeninja } from "@/web/background/Prices";
+import { displayRounding } from "@/web/background/Prices";
 import { useI18nNs } from "@/web/i18n";
 import CurrencyAmount from "@/web/ui/CurrencyAmount.vue";
-import { CURRENCIES, type CommonCurrency } from "@/web/ui/currencies";
-import type { ItemFilters, StatFilter } from "../filters/interfaces";
-import { getDetailsId } from "../trends/getDetailsId";
-import { tradeTag } from "./common";
+import {
+  CURRENCIES,
+  currencyIcon,
+  type CommonCurrency,
+} from "@/web/ui/currencies";
+import type { ItemFilters } from "../filters/interfaces";
 import {
   SearchError,
   Superseded,
-  searchBulk,
-  searchListings,
   type Listing,
   type Listings,
+  type SearchControl,
 } from "./listings";
 import OnlineFilter from "./OnlineFilter.vue";
 import TradeLinks from "./TradeLinks.vue";
 
 const props = defineProps<{
-  item: ParsedItem;
-  filters: ItemFilters;
-  stats: StatFilter[];
+  item: object;
+  filters: Pick<ItemFilters, "trade" | "itemLevel">;
+  stats: object[];
   api: "trade" | "bulk";
   getLink: () => string;
+  /** A rare is searched with none of its stats */
+  isWithoutStats: boolean;
+  /** The ones to pay with in the exchange, the most useful first */
+  currencies: CommonCurrency[];
+  runSearch: (
+    api: "trade" | "bulk",
+    currency: CommonCurrency,
+    control: SearchControl,
+  ) => Promise<Listings>;
 }>();
 
 const { t } = useI18nNs("listings");
-const { findPriceByQuery } = usePoeninja();
 
 const links = shallowRef<InstanceType<typeof TradeLinks> | null>(null);
 const found = shallowRef<Listings | null>(null);
@@ -172,7 +180,7 @@ const failure = shallowRef<SearchError | null>(null);
 const isSearching = shallowRef(false);
 /** The filters changed after the search */
 const isStale = shallowRef(false);
-const isWithoutStats = shallowRef(false);
+const wasWithoutStats = shallowRef(false);
 const opened = shallowRef<string | null>(null);
 
 const waitUntil = shallowRef<number | null>(null);
@@ -193,20 +201,11 @@ const minutesOld = computed(() =>
 const isCommon = (tag: string): tag is CommonCurrency =>
   Object.hasOwn(CURRENCIES, tag);
 
-const currencies = computed(() =>
-  (["exalted", "chaos", "divine"] as const).filter(
-    (c) => c !== tradeTag(props.item),
-  ),
-);
 const currency = shallowRef<CommonCurrency>("exalted");
 watch(
   () => props.item,
-  (item) => {
-    const query = getDetailsId(item);
-    const divines = (query && findPriceByQuery(query)?.primaryValue) || 0;
-    const [first] = currencies.value;
-    currency.value =
-      divines >= 1 && currencies.value.includes("divine") ? "divine" : first;
+  () => {
+    currency.value = props.currencies[0];
   },
   { immediate: true },
 );
@@ -223,17 +222,13 @@ onUnmounted(() => {
 
 async function search(isRefresh = false) {
   const id = ++searchId;
-  const { item, filters, stats, api } = props;
   found.value = null;
   failure.value = null;
   opened.value = null;
   waitUntil.value = null;
   isStale.value = false;
   isSearching.value = true;
-  isWithoutStats.value =
-    api === "trade" &&
-    item.rarity === ItemRarity.Rare &&
-    stats.every((stat) => stat.disabled);
+  wasWithoutStats.value = props.api === "trade" && props.isWithoutStats;
   const control = {
     isRefresh,
     isCurrent: () => id === searchId,
@@ -242,10 +237,7 @@ async function search(isRefresh = false) {
     },
   };
   try {
-    const result =
-      api === "bulk"
-        ? await searchBulk(item, filters, currency.value, control)
-        : await searchListings(item, filters, stats, control);
+    const result = await props.runSearch(props.api, currency.value, control);
     if (id === searchId) found.value = result;
   } catch (e) {
     if (e instanceof Superseded || id !== searchId) return;

@@ -1,12 +1,9 @@
 <template>
   <div class="flex h-full gap-6">
-    <div
-      v-if="AppConfig().game === 'poe2'"
-      class="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto"
-    >
+    <div class="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto">
       <component
         :is="registry.getWidgetComponent('item-search')"
-        v-if="itemSearch"
+        v-if="itemSearch && AppConfig().game === 'poe2'"
         :config="itemSearch"
       />
       <label class="mt-auto block">

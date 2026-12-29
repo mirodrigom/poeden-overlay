@@ -36,20 +36,35 @@ test("only the three trade routes of a price check are reachable", () => {
   );
   assert.ok(tradeTarget("POST", `${SITE}/exchange/poe2/Standard`));
   assert.equal(
-    tradeTarget("GET", `${SITE}/fetch/${ID},${ID}?query=aBc1`),
+    tradeTarget("GET", `${SITE}/fetch/poe2/${ID},${ID}?query=aBc1`),
     `https://${SITE}/api/trade2/fetch/${ID},${ID}?query=aBc1`,
+  );
+  assert.equal(
+    tradeTarget("POST", `${SITE}/search/poe1/Hardcore%20Covens`),
+    `https://${SITE}/api/trade/search/Hardcore%20Covens`,
+  );
+  assert.equal(
+    tradeTarget("POST", `${SITE}/exchange/poe1/Covens`),
+    `https://${SITE}/api/trade/exchange/Covens`,
+  );
+  assert.equal(
+    tradeTarget("GET", `${SITE}/fetch/poe1/${ID}?query=aBc1`),
+    `https://${SITE}/api/trade/fetch/${ID}?query=aBc1`,
   );
   // The site puts the whole search in its id.
   const long = `H4sIA_-${"x".repeat(400)}`;
-  assert.ok(tradeTarget("GET", `${SITE}/fetch/${ID}?query=${long}`));
+  assert.ok(tradeTarget("GET", `${SITE}/fetch/poe2/${ID}?query=${long}`));
   for (const [method, path] of [
-    ["GET", `${SITE}/fetch/${ID}?query=a&b=c`],
+    ["GET", `${SITE}/fetch/poe2/${ID}?query=a&b=c`],
     ["GET", `${SITE}/search/poe2/Standard`],
     ["POST", `${SITE}/whisper`],
+    ["POST", `${SITE}/search/Covens`],
+    ["POST", `${SITE}/search/poe1/../whisper`],
+    ["GET", `${SITE}/fetch/${ID}?query=a`],
     ["POST", `${SITE}/search/poe2/../../../account`],
     ["POST", `${SITE}/search/poe2/A?x=1`],
-    ["GET", `${SITE}/fetch/${ID}`],
-    ["GET", `${SITE}/fetch/${Array(11).fill(ID).join(",")}?query=a`],
+    ["GET", `${SITE}/fetch/poe2/${ID}`],
+    ["GET", `${SITE}/fetch/poe2/${Array(11).fill(ID).join(",")}?query=a`],
     ["POST", "evil.example/search/poe2/Standard"],
     ["POST", `${SITE}@evil.example/search/poe2/Standard`],
   ]) {
