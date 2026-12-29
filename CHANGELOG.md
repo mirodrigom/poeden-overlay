@@ -4,6 +4,8 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+- **Item prices in Path of Exile 1**: `Ctrl + D` works in both games. The game has to be in English, Russian, Korean or Traditional Chinese.
+- **Exchange rate in Path of Exile 1**: it shows even when PoEden has no price for the Divine Orb itself.
 - **Updates**: the overlay looks for a new version when it starts and tells you. If you accept, it downloads it, installs it and opens again. From 0.1.0 you have to download this version by hand, once. The panel shows your version at the top.
 - **Launcher on Linux**: the first time, the AppImage adds itself to the applications menu and the desktop.
 - **Icon**: larger.

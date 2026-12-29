@@ -82,7 +82,7 @@
     />
   </setting-group>
   <setting-group :title="t(':price_window')">
-    <setting-row :label="t(':convert_to')">
+    <setting-row v-if="AppConfig().game === 'poe2'" :label="t(':convert_to')">
       <select v-model="price.coreCurrency" class="setting-select">
         <option value="exalted">
           {{ t("online_filter.currency_only_exalted") }}

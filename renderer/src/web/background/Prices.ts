@@ -196,14 +196,13 @@ export const usePoeninja = createGlobalState(() => {
         .get("currency")
         ?.find((price) => price.name === "Divine Orb");
 
-      // For Path of Exile 1 there is no value in exalted: it comes from its own.
-      const exalted = prices
-        .get("currency")
-        ?.find((price) => price.name === "Exalted Orb")?.divineValue;
-      const rates = divine && {
-        exalted: divine.exaltedValue ?? (exalted ? 1 / exalted : 0),
-        chaos: divine.chaosValue,
-      };
+      const rates =
+        game === "poe1"
+          ? ratesFromAny(prices.get("currency"))
+          : divine && {
+              exalted: divine.exaltedValue ?? 0,
+              chaos: divine.chaosValue,
+            };
       divineRates.value = rates ?? {};
       if (game === "poe1") {
         lastUpdateTime = Date.now();
@@ -489,6 +488,22 @@ async function loadAllPrices(game: Game, league: string, signal: AbortSignal) {
   // Without currency there are no exchange rates to show the others with.
   if (signal.aborted || !out.has("currency")) throw failure;
   return out;
+}
+
+/**
+ * For Path of Exile 1 the orbs themselves can be missing from the list. Every
+ * row has its value in all the currencies, and the most expensive is the most
+ * exact.
+ */
+export function ratesFromAny(rows: PoedenPrice[] = []) {
+  const [row] = rows
+    .filter(({ divineValue }) => divineValue)
+    .sort((a, b) => b.chaosValue - a.chaosValue);
+  if (!row) return undefined;
+  return {
+    chaos: row.chaosValue / row.divineValue!,
+    exalted: row.exaltedValue ? row.exaltedValue / row.divineValue! : 0,
+  };
 }
 
 /** Index by the same keys that `getDetailsId` makes from an item. */

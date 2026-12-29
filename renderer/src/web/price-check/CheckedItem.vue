@@ -17,6 +17,9 @@
       :stats="itemStats"
       :api="tradeAPI"
       :get-link="makeTradeLink"
+      :is-without-stats="isWithoutStats"
+      :currencies="currencies"
+      :run-search="runSearch"
     />
     <stack-value :filters="itemFilters" :item="item" />
     <div v-if="showSupportLinks" class="mt-auto border border-dashed p-2">
@@ -44,7 +47,15 @@ import { defineComponent, PropType, watch, ref, computed, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ParsedItem } from "@/parser";
 import TradeResults from "./trade/TradeResults.vue";
-import { apiToSatisfySearch, tradeSiteLink } from "./trade/common";
+import { apiToSatisfySearch, tradeSiteLink, tradeTag } from "./trade/common";
+import {
+  searchBulk,
+  searchListings,
+  type SearchControl,
+} from "./trade/listings";
+import { getDetailsId } from "./trends/getDetailsId";
+import type { CommonCurrency } from "../ui/currencies";
+import { usePoeninja } from "../background/Prices";
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
@@ -101,6 +112,16 @@ export default defineComponent({
     const tradeAPI = computed(() =>
       apiToSatisfySearch(props.item, itemStats.value, itemFilters.value),
     );
+    const { findPriceByQuery } = usePoeninja();
+    const currencies = computed(() => {
+      const query = getDetailsId(props.item);
+      const divines = (query && findPriceByQuery(query)?.primaryValue) || 0;
+      const order: CommonCurrency[] =
+        divines >= 1
+          ? ["divine", "exalted", "chaos"]
+          : ["exalted", "chaos", "divine"];
+      return order.filter((c) => c !== tradeTag(props.item));
+    });
     const tradeResults = ref<InstanceType<typeof TradeResults> | null>(null);
 
     watch(
@@ -205,6 +226,25 @@ export default defineComponent({
       itemFilters,
       itemStats,
       tradeAPI,
+      currencies,
+      isWithoutStats: computed(
+        () =>
+          props.item.rarity === ItemRarity.Rare &&
+          itemStats.value.every((stat) => stat.disabled),
+      ),
+      runSearch: async (
+        api: "trade" | "bulk",
+        currency: CommonCurrency,
+        control: SearchControl,
+      ) =>
+        api === "bulk"
+          ? await searchBulk(props.item, itemFilters.value, currency, control)
+          : await searchListings(
+              props.item,
+              itemFilters.value,
+              itemStats.value,
+              control,
+            ),
       tradeResults,
       noUniqueSelection,
       showSupportLinks,

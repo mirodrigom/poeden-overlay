@@ -17,13 +17,20 @@ export function isAllowedRoute(method: string, apiPath: string): boolean {
 const TRADE_HOSTS =
   /^((www|ru|jp|de|es|br|fr|th)\.pathofexile\.com|pathofexile\.tw|poe\.kakaogames\.com)$/;
 const TRADE_ROUTES = [
-  { method: "POST", path: /^(search|exchange)\/poe2\/[\w%.()'~!*-]{1,200}$/ },
-  { method: "GET", path: /^fetch\/[0-9a-f]{64}(,[0-9a-f]{64}){0,9}$/ },
+  {
+    method: "POST",
+    path: /^(search|exchange)\/poe[12]\/[\w%.()'~!*-]{1,200}$/,
+  },
+  {
+    method: "GET",
+    path: /^fetch\/poe[12]\/[0-9a-f]{64}(,[0-9a-f]{64}){0,9}$/,
+  },
 ];
 
 /**
  * Address in the trade site for `<host>/<route>`, or `null` if it is not one
- * of the three that a price check needs: search, exchange and fetch.
+ * of the three that a price check needs: search, exchange and fetch. The
+ * route always names the game; the site only does it for Path of Exile 2.
  */
 export function tradeTarget(method: string, url: string): string | null {
   const [, host, path, query] = /^([^/]+)\/([^?]+)(?:\?(.*))?$/.exec(url) ?? [];
@@ -34,7 +41,12 @@ export function tradeTarget(method: string, url: string): string | null {
   if (!isRoute) return null;
   const isFetch = method === "GET";
   if (isFetch ? !/^query=[\w-]{1,4096}$/.test(query ?? "") : query) return null;
-  return `https://${host}/api/trade2/${path}${isFetch ? `?${query}` : ""}`;
+  const [route, game, rest] = path.split("/");
+  const api =
+    game === "poe1"
+      ? `trade/${route}/${rest}`
+      : `trade2/${isFetch ? `${route}/${rest}` : path}`;
+  return `https://${host}/api/${api}${isFetch ? `?${query}` : ""}`;
 }
 
 /**

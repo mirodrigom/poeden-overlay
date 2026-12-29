@@ -48,7 +48,7 @@ export default defineComponent({
   components: { UiRadio, UiToggle, UiPopover, OnlineFilterCore },
   props: {
     filters: {
-      type: Object as PropType<ItemFilters>,
+      type: Object as PropType<Pick<ItemFilters, "trade">>,
       required: true,
     },
     api: {
@@ -70,7 +70,7 @@ export default defineComponent({
           (props.filters.trade.listed &&
             ["1day", "3days", "1week"].includes(props.filters.trade.listed)) ||
           (props.filters.trade.currency &&
-            props.filters.trade.currency !== "chaos_divine"),
+            !/^(chaos|exalted)_divine$/.test(props.filters.trade.currency)),
         ),
     };
   },

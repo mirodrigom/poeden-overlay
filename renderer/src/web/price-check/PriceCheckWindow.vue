@@ -13,9 +13,9 @@
       style="width: var(--game-panel)"
     ></div>
     <compact-price
-      v-if="compactPrice && item?.isOk()"
-      :item="item.value"
-      :price="compactPrice"
+      v-if="compact"
+      :item="compact.item"
+      :price="compact.price"
       class="mx-2 shrink-0 self-start"
       :style="{ marginTop: compactTop }"
       @close="closePriceCheck"
@@ -97,6 +97,20 @@
             :advanced-check="advancedCheck"
           />
         </template>
+        <template v-else-if="poe1">
+          <poe1-unidentified-resolver
+            :item="poe1.item"
+            @identify="identifyPoe1($event)"
+          />
+          <poe1-checked-item
+            v-if="isLeagueSelected"
+            :item="poe1.item"
+            :price="poe1.price"
+          />
+        </template>
+        <p v-else-if="isReading" class="m-4 text-gray-400" role="status">
+          {{ t("please_wait") }}
+        </p>
         <div v-if="isBrowserShown" class="truncate bg-gray-900 px-6 py-2">
           <i18n-t keypath="app.toggle_browser_hint" tag="div">
             <span class="rounded bg-gray-400 px-1 text-gray-900">{{
@@ -135,6 +149,7 @@
 
 <script lang="ts">
 import {
+  defineAsyncComponent,
   defineComponent,
   inject,
   PropType,
@@ -156,6 +171,7 @@ import { getDetailsId, isValuableBasetype } from "./trends/getDetailsId";
 import BackgroundInfo from "./BackgroundInfo.vue";
 import { MainProcess, Host } from "@/web/background/IPC";
 import { usePoeninja } from "../background/Prices";
+import { usePoedenAccount } from "../background/Poeden";
 import { useLeagues } from "@/web/background/Leagues";
 import { AppConfig } from "@/web/Config";
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from "@/parser";
@@ -171,6 +187,11 @@ import {
   WidgetSpec,
 } from "../overlay/interfaces";
 import { loadUltraLateItems } from "@/assets/data";
+import type { ParsedItem as Poe1Item } from "@/poe1/parser";
+import type { Poe1Price } from "@/poe1/prices";
+
+/** With no answer after this, the listings are shown. */
+const PRICE_WAIT_MS = 1500;
 
 type ParseError = {
   name: string;
@@ -224,6 +245,13 @@ export default defineComponent({
     CheckedItem,
     CompactPrice,
     UnidentifiedResolver,
+    // Only for the players of that game
+    Poe1CheckedItem: defineAsyncComponent(
+      async () => await import("@/poe1/price-check/CheckedItem.vue"),
+    ),
+    Poe1UnidentifiedResolver: defineAsyncComponent(
+      async () => await import("@/poe1/price-check/UnidentifiedResolver.vue"),
+    ),
     BackgroundInfo,
     RelatedItems,
     CheckPositionCircle,
@@ -256,7 +284,9 @@ export default defineComponent({
       initialLoading: xchgRateLoading,
       queuePricesFetch,
       findPriceByQuery,
+      divineRates,
     } = usePoeninja();
+    const account = usePoedenAccount();
 
     nextTick(() => {
       props.config.wmWants = "hide";
@@ -264,6 +294,9 @@ export default defineComponent({
     });
 
     const item = ref<null | Result<ParsedItem, ParseError>>(null);
+    const poe1 = shallowRef<{ item: Poe1Item; price?: Poe1Price } | null>(null);
+    const isReading = shallowRef(false);
+    let checkId = 0;
     const advancedCheck = shallowRef(false);
     /** The player asked for the filters of an item that has a known price */
     const isExpanded = shallowRef(false);
@@ -305,6 +338,14 @@ export default defineComponent({
       checkPosition.value = e.position;
       advancedCheck.value = e.focusOverlay;
       performance.mark("price-check-start-handling-item");
+      checkId++;
+      poe1.value = null;
+      isReading.value = false;
+      if (AppConfig().game === "poe1") {
+        item.value = null;
+        checkPoe1(e.clipboard);
+        return;
+      }
       item.value = handleItemPaste({
         clipboard: e.clipboard,
         item: e.item as ParsedItem,
@@ -316,17 +357,81 @@ export default defineComponent({
       performance.mark("price-check-event-end");
     });
 
+    async function checkPoe1(clipboard: string) {
+      const id = checkId;
+      isReading.value = true;
+      queuePricesFetch();
+      try {
+        const [{ loadData }, { parseClipboard }] = await Promise.all([
+          import("@/poe1/data"),
+          import("@/poe1/parser"),
+        ]);
+        await loadData(AppConfig().language);
+        const parsed = parseClipboard(clipboard);
+        if (id !== checkId) return;
+        if (parsed.isErr()) {
+          item.value = err({
+            name: parsed.error,
+            message: `${parsed.error}_help`,
+            rawText: clipboard,
+          });
+        } else {
+          await showPoe1(parsed.value, id);
+        }
+      } catch (e) {
+        if (id !== checkId) return;
+        console.error(e);
+        item.value = err({
+          name: "item.parse_error",
+          message: "item.parse_error_help",
+          rawText: clipboard,
+        });
+      } finally {
+        if (id === checkId) isReading.value = false;
+      }
+    }
+
+    async function showPoe1(parsed: Poe1Item, id: number) {
+      const search = findPoe1Price(parsed);
+      const price = await Promise.race([
+        search,
+        new Promise<"late">((resolve) =>
+          setTimeout(() => resolve("late"), PRICE_WAIT_MS),
+        ),
+      ]);
+      if (id !== checkId) return;
+      if (price !== "late") {
+        poe1.value = { item: parsed, price };
+        return;
+      }
+      // The listings are already on the screen: the price goes above them.
+      isExpanded.value = true;
+      poe1.value = { item: parsed };
+      const found = await search;
+      if (id === checkId && found) poe1.value = { item: parsed, price: found };
+    }
+
+    async function findPoe1Price(parsed: Poe1Item) {
+      const league = leagues.selected.value;
+      if (!account.connected.value || !league?.isPopular) return undefined;
+      try {
+        const { findPrice } = await import("@/poe1/prices");
+        return await findPrice(parsed, league.id, divineRates.value.chaos);
+      } catch (e) {
+        // The listings do not need it.
+        console.warn(e);
+        return undefined;
+      }
+    }
+
+    async function identifyPoe1(identified: Poe1Item) {
+      await showPoe1(identified, ++checkId);
+    }
+
     function handleItemPaste(e: {
       clipboard: string;
       item: ParsedItem;
     }): Result<ParsedItem, ParseError> {
-      if (AppConfig().game === "poe1") {
-        return err({
-          name: "item.poe1",
-          message: "item.poe1_help",
-          rawText: e.clipboard,
-        });
-      }
       const newItem = (e.item ? ok(e.item) : parseClipboard(e.clipboard))
         .andThen((item) =>
           (item.category === ItemCategory.HeistContract &&
@@ -384,6 +489,20 @@ export default defineComponent({
     );
     const overlayKey = computed(() => AppConfig().overlayKey);
     /** Rares have no reference price: for those the filters are what matters. */
+    const compact = computed(() => {
+      if (poe1.value) {
+        const { item, price } = poe1.value;
+        const isHidden = isExpanded.value || isBrowserShown.value;
+        return price && !isHidden && !isPoe1Base(item)
+          ? { item, price }
+          : undefined;
+      }
+      return compactPrice.value && item.value?.isOk()
+        ? { item: item.value.value as ParsedItem, price: compactPrice.value }
+        : undefined;
+    });
+    const isPoe1Base = (item: Poe1Item) =>
+      Boolean(item.info.craftable) && item.rarity !== "Unique";
     const compactPrice = computed(() => {
       if (isExpanded.value || isBrowserShown.value) return undefined;
       if (!item.value?.isOk()) return undefined;
@@ -443,7 +562,7 @@ export default defineComponent({
     const iframeEl = shallowRef<HTMLIFrameElement | null>(null);
 
     let tradeLink = "";
-    let shouldReopen = createSearchKeeper();
+    let shouldReopen = createSearchKeeper(AppConfig().game);
 
     function handleBrowserNavigate(e: Event & { url: string }) {
       if (shouldReopen(e.url)) iframeEl.value!.src = tradeLink;
@@ -451,7 +570,7 @@ export default defineComponent({
 
     function showBrowser(url: string) {
       tradeLink = url;
-      shouldReopen = createSearchKeeper();
+      shouldReopen = createSearchKeeper(AppConfig().game);
       wm.setFlag(props.config.wmId, "has-browser", true);
       nextTick(() => {
         iframeEl.value!.src = url;
@@ -482,6 +601,10 @@ export default defineComponent({
       item,
       isExpanded,
       compactPrice,
+      compact,
+      poe1,
+      isReading,
+      identifyPoe1,
       compactTop,
       advancedCheck,
       handleIdentification,

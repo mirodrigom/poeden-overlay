@@ -19,6 +19,10 @@ export function makeIndexFiles() {
     "pt",
     "fr",
     "th",
+    "poe1/en",
+    "poe1/ru",
+    "poe1/ko",
+    "poe1/cmn-Hant",
   ];
 
   for (const lang of LANGUAGES) {
