@@ -121,6 +121,14 @@ export default defineComponent({
       { immediate: true },
     );
 
+    watch(
+      () => AppConfig().fontSize,
+      (size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+      },
+      { immediate: true },
+    );
+
     watch(active, (active) => {
       if (active) {
         showEditingNotification.value = false;
@@ -153,13 +161,6 @@ export default defineComponent({
         name: "CLIENT->MAIN::used-recently",
         payload: { isOverlay: Host.isElectron },
       });
-    });
-
-    Host.onEvent("MAIN->CLIENT::config-changed", () => {
-      const widget = topmostOrExclusiveWidget.value;
-      if (widget.wmType === "settings") {
-        hide(widget.wmId);
-      }
     });
 
     Host.onEvent("MAIN->OVERLAY::focus-change", (state) => {
@@ -352,13 +353,8 @@ export default defineComponent({
     watch(
       topmostOrExclusiveWidget,
       (widget, wasWidget) => {
-        showEditingNotification.value = widget.wmType === "settings";
         // TODO: hack, should find a better way to save config
-        if (
-          wasWidget &&
-          wasWidget.wmZorder === "exclusive" &&
-          wasWidget.wmType !== "settings"
-        ) {
+        if (wasWidget && wasWidget.wmZorder === "exclusive") {
           saveConfig();
         }
       },

@@ -60,7 +60,7 @@ import { WidgetSpec } from "@/web/overlay/interfaces";
 import { ColumnOpts, getHeader, LibraryWidget } from "./widget";
 import { Host } from "@/web/background/IPC";
 import { AppConfig } from "@/web/Config";
-import { openSettings } from "../panel/open-settings";
+import { openSettings } from "../settings/sections";
 import type { WidgetManager } from "../overlay/interfaces";
 import { useI18nNs } from "@/web/i18n";
 import SingleItemSession from "./SingleItemSession.vue";
@@ -197,7 +197,7 @@ export default defineComponent({
     const { t } = useI18nNs("library");
 
     return {
-      editSettings: () => openSettings(wm, props.config.wmId),
+      editSettings: () => openSettings(wm, "library"),
       t,
       startSession,
       endSession,

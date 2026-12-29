@@ -9,7 +9,7 @@
         class="btn-icon ml-auto h-8 w-8"
         :aria-label="t('panel.edit')"
         :title="t('panel.edit')"
-        @click="openSettings(wm, config.wmId)"
+        @click="openSettings(wm, 'searches')"
       >
         <i class="fas fa-pen"></i>
       </button>
@@ -114,7 +114,7 @@ import { MainProcess } from "@/web/background/IPC";
 import { pushHostConfig } from "@/web/Config";
 import type { WidgetManager } from "../overlay/interfaces.js";
 
-import { openSettings } from "../panel/open-settings";
+import { openSettings } from "../settings/sections";
 import UiToggle from "@/web/ui/UiToggle.vue";
 
 const props = defineProps<{
@@ -140,7 +140,6 @@ if (props.config.wmFlags[0] === "uninitialized") {
       hotkey: null,
     },
   ];
-  wm.show(props.config.wmId);
 }
 
 function stashSearch(text: string) {
