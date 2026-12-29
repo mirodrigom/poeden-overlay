@@ -1,5 +1,5 @@
 import path from "path";
-import { BrowserWindow, dialog, shell, Menu } from "electron";
+import { app, BrowserWindow, dialog, shell, Menu } from "electron";
 import {
   OverlayController,
   OVERLAY_WINDOW_OPTS,
@@ -7,15 +7,29 @@ import {
 import type { ServerEvents } from "../server";
 import type { Logger } from "../RemoteLogger";
 import type { GameWindow } from "./GameWindow";
+import { KWinBridge, type GameInfo, type HotkeyPress } from "./KWinBridge";
+
+/** Windows lose and gain the focus one after the other, not at once. */
+const FOCUS_SETTLE_MS = 150;
+const GAME_FOCUS_TIMEOUT_MS = 2000;
 
 export class OverlayWindow {
   public isInteractable = false;
   public wasUsedRecently = true;
   private window?: BrowserWindow;
   private overlayKey: string = "Shift + Space";
+  private gameKeys: string[] = [];
+  /** A key of `setGameKeys`, pressed while the game runs on Wayland */
+  onGameKey?: (shortcut: string, position: { x: number; y: number }) => void;
+  /** The game was found, and it runs on Wayland. */
+  onWaylandGame?: () => void;
   private isOverlayKeyUsed = false;
   private shouldShowOverlay = true;
   private hideOverlayOnBlur = false;
+  private isTracking = false;
+  /** Set only while the game runs natively on Wayland */
+  private kwin?: KWinBridge;
+  private focusTimer?: NodeJS.Timeout;
 
   constructor(
     private server: ServerEvents,
@@ -95,6 +109,13 @@ export class OverlayWindow {
     if (!this.isInteractable) {
       this.isInteractable = true;
 
+      if (this.kwin) {
+        // The script in KWin places it over the game and gives it the focus.
+        this.window?.show();
+        this.poeWindow.isActive = false;
+        return;
+      }
+
       this.onOverlayActive();
 
       OverlayController.activateOverlay();
@@ -105,6 +126,14 @@ export class OverlayWindow {
   assertGameActive = () => {
     if (this.isInteractable) {
       this.isInteractable = false;
+
+      if (this.kwin) {
+        this.kwin.focusGame().catch(this.logKWinError);
+        this.window?.hide();
+        this.poeWindow.isActive = true;
+        return;
+      }
+
       OverlayController.focusTarget();
       this.poeWindow.isActive = true;
 
@@ -121,15 +150,180 @@ export class OverlayWindow {
     }
   };
 
+  /** Only when KWin controls the windows */
+  get canShowGameAlone() {
+    return Boolean(this.kwin) && this.isInteractable;
+  }
+
+  /** Only when KWin controls the windows. Hides the overlay. */
+  async focusGame() {
+    const { kwin } = this;
+    if (!kwin) throw new Error("KWin does not control the windows");
+    const isGameActive = new Promise<void>((resolve, reject) => {
+      const onGame = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        kwin.off("game", onGame);
+        reject(new Error("The game did not get the focus"));
+      }, GAME_FOCUS_TIMEOUT_MS);
+      kwin.once("game", onGame);
+    });
+    if (this.isInteractable) this.assertGameActive();
+    else if (!this.poeWindow.isActive) await kwin.focusGame();
+    else return;
+    await isGameActive;
+  }
+
+  /** Hides the overlay during the task, with the game as the active window. */
+  async withGameAlone<T>(task: () => Promise<T>): Promise<T> {
+    if (!this.kwin) throw new Error("The game cannot be shown alone");
+    try {
+      await this.focusGame();
+      return await task();
+    } finally {
+      this.assertOverlayActive();
+    }
+  }
+
   updateOpts(
     overlayKey: string,
     windowTitle: string,
     hideOverlayOnBlur: boolean,
   ) {
     this.overlayKey = overlayKey;
-    this.poeWindow.attach(this.window, windowTitle);
     this.hideOverlayOnBlur = hideOverlayOnBlur;
+    this.updateKWinHotkey();
+    if (this.isTracking) return;
+    this.isTracking = true;
+
+    if (this.window && KWinBridge.isSupported()) {
+      this.trackWithKWin(windowTitle);
+    } else {
+      this.poeWindow.attach(this.window, windowTitle);
+    }
   }
+
+  /**
+   * Waits for the game to know if it runs on X11 or natively on Wayland. For
+   * X11 the script is removed, and everything works as on other desktops.
+   */
+  private async trackWithKWin(windowTitle: string) {
+    const kwin = new KWinBridge();
+    const useX11 = () => {
+      this.kwin = undefined;
+      this.poeWindow.waylandBounds = null;
+      this.poeWindow.attach(this.window, windowTitle);
+    };
+
+    let isDecided = false;
+    kwin.on("game", (info) => {
+      if (!isDecided) {
+        isDecided = true;
+        if (info.isX11) {
+          kwin.stop().catch(this.logKWinError);
+          useX11();
+          return;
+        }
+        this.kwin = kwin;
+        this.logger.write("info [Overlay] PoE2 runs on Wayland, using KWin");
+        this.poeWindow.waylandBounds = info;
+        // Electron sends this when the window opens, after the KWin script.
+        this.window?.setAlwaysOnTop(true);
+        this.handleOverlayAttached();
+        this.onWaylandGame?.();
+      }
+      this.handleKWinGameActive(info);
+    });
+    kwin.on("overlay", () => {
+      clearTimeout(this.focusTimer);
+    });
+    kwin.on("other", () => {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = setTimeout(this.handleKWinBlur, FOCUS_SETTLE_MS);
+    });
+    kwin.on("closed", () => {
+      if (this.kwin) this.handleKWinBlur();
+    });
+    kwin.on("hotkey", (press) => {
+      if (!this.kwin) return;
+      if (press.shortcut === this.overlayKey) this.toggleActiveState();
+      else this.onGameKey?.(press.shortcut, this.toWindowPosition(press));
+    });
+    kwin.on("lost", () => {
+      this.logger.write("error [Overlay] Lost the connection with KWin");
+    });
+
+    try {
+      await kwin.start(windowTitle);
+    } catch (e) {
+      this.logKWinError(e);
+      if (!isDecided) {
+        isDecided = true;
+        useX11();
+      }
+      return;
+    }
+
+    app.once("will-quit", (e) => {
+      if (isDecided && !this.kwin) return;
+      e.preventDefault();
+      kwin
+        .stop()
+        .catch(() => {})
+        .finally(() => {
+          app.quit();
+        });
+    });
+  }
+
+  private logKWinError = (e: unknown) => {
+    this.logger.write(`error [Overlay] KWin: ${(e as Error).message}`);
+  };
+
+  /** They work only while the game runs on Wayland; see `onGameKey`. */
+  setGameKeys(shortcuts: string[]) {
+    this.gameKeys = shortcuts.filter((key) => key !== this.overlayKey);
+    this.updateKWinHotkey();
+  }
+
+  private updateKWinHotkey() {
+    const isNeeded = this.poeWindow.isActive || this.isInteractable;
+    this.kwin
+      ?.setHotkeys(isNeeded ? [this.overlayKey, ...this.gameKeys] : [])
+      .catch(this.logKWinError);
+  }
+
+  /** KWin and X11 can have different scales, so only the proportion is used. */
+  private toWindowPosition({ x, y }: HotkeyPress) {
+    const game = this.poeWindow.bounds;
+    const own = this.window!.getBounds();
+    return {
+      x: Math.round(own.x + ((x - game.x) / game.width) * own.width),
+      y: Math.round(own.y + ((y - game.y) / game.height) * own.height),
+    };
+  }
+
+  private handleKWinGameActive(info: GameInfo) {
+    clearTimeout(this.focusTimer);
+    this.poeWindow.waylandBounds = info;
+    if (this.isInteractable) this.window?.hide();
+    this.poeWindow.isActive = true;
+    this.updateKWinHotkey();
+  }
+
+  private handleKWinBlur = () => {
+    if (!this.kwin) return;
+    if (this.isInteractable) {
+      this.isInteractable = false;
+      this.window?.hide();
+      // The game was already inactive, so this would not be sent.
+      this.handlePoeWindowActiveChange(false);
+    }
+    this.poeWindow.isActive = false;
+    this.updateKWinHotkey();
+  };
 
   private handleExtraCommands = (
     event: Electron.Event,
@@ -199,6 +393,7 @@ export class OverlayWindow {
         game: isActive,
         overlay: this.isInteractable,
         usingHotkey: this.isOverlayKeyUsed,
+        isHiddenInGame: Boolean(this.kwin),
       },
     });
     this.isOverlayKeyUsed = false;
@@ -206,7 +401,7 @@ export class OverlayWindow {
   };
 
   private syncWindowVisibility() {
-    if (!this.window || !this.hideOverlayOnBlur) return;
+    if (!this.window || !this.hideOverlayOnBlur || this.kwin) return;
 
     if (
       this.isInteractable ||

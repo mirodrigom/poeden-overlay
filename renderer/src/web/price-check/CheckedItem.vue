@@ -8,17 +8,16 @@
       :item="item"
       :presets="presets"
       @preset="selectPreset"
-      @submit="tradeLinks?.search()"
+      @submit="tradeResults?.search()"
     />
-    <div class="flex items-center justify-between">
-      <online-filter :filters="itemFilters" :api="tradeAPI" />
-      <trade-links
-        ref="tradeLinks"
-        class="h-7"
-        :get-link="makeTradeLink"
-        :text="t('poeden.search_trade')"
-      />
-    </div>
+    <trade-results
+      ref="tradeResults"
+      :item="item"
+      :filters="itemFilters"
+      :stats="itemStats"
+      :api="tradeAPI"
+      :get-link="makeTradeLink"
+    />
     <stack-value :filters="itemFilters" :item="item" />
     <div v-if="showSupportLinks" class="mt-auto border border-dashed p-2">
       <!-- <div class="mb-1">
@@ -51,11 +50,10 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, watch, ref, computed } from "vue";
+import { defineComponent, PropType, watch, ref, computed, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ParsedItem } from "@/parser";
-import OnlineFilter from "./trade/OnlineFilter.vue";
-import TradeLinks from "./trade/TradeLinks.vue";
+import TradeResults from "./trade/TradeResults.vue";
 import { apiToSatisfySearch, tradeSiteLink } from "./trade/common";
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
@@ -79,8 +77,7 @@ export default defineComponent({
   name: "CheckedItem",
   emits: ["item-editor-selection"],
   components: {
-    OnlineFilter,
-    TradeLinks,
+    TradeResults,
     PriceTrend,
     FiltersBlock,
     FilterName,
@@ -118,7 +115,7 @@ export default defineComponent({
     const tradeAPI = computed(() =>
       apiToSatisfySearch(props.item, itemStats.value, itemFilters.value),
     );
-    const tradeLinks = ref<InstanceType<typeof TradeLinks> | null>(null);
+    const tradeResults = ref<InstanceType<typeof TradeResults> | null>(null);
 
     watch(
       () => props.item,
@@ -149,6 +146,17 @@ export default defineComponent({
         performance.mark("checked-item-switch-item-end");
       },
       { immediate: true, deep: true },
+    );
+
+    // One search for each item that the player checks. After changing the
+    // filters, it waits for them to ask again.
+    watch(
+      () => props.item,
+      async () => {
+        await nextTick();
+        await tradeResults.value?.search();
+      },
+      { immediate: true },
     );
 
     // The exchange has no "instant buyout".
@@ -226,7 +234,7 @@ export default defineComponent({
       itemFilters,
       itemStats,
       tradeAPI,
-      tradeLinks,
+      tradeResults,
       showTip,
       noUniqueSelection,
       showSupportLinks,

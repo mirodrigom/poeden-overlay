@@ -132,6 +132,8 @@ export interface Config {
   overlayKey: string;
   overlayBackground: string;
   overlayBackgroundClose: boolean;
+  /** Of the background of the windows, in % */
+  windowOpacity: number;
   hideOverlayOnBlur: boolean;
   restoreClipboard: boolean;
   commands: Array<{
@@ -163,6 +165,7 @@ export const defaultConfig = (): Config => ({
   overlayKey: "Shift + Space",
   overlayBackground: "rgba(129, 139, 149, 0.15)",
   overlayBackgroundClose: true,
+  windowOpacity: 90,
   overlayAlwaysClose: false,
   hideOverlayOnBlur: false,
   restoreClipboard: false,
@@ -421,11 +424,6 @@ function upgradeConfig(_config: Config): Config {
   }
 
   if (config.configVersion < 15) {
-    const priceCheck = config.widgets.find(
-      (w) => w.wmType === "price-check",
-    ) as widget.PriceCheckWidget;
-    priceCheck.builtinBrowser = false;
-
     const itemSearch = config.widgets.find(
       (w) => w.wmType === "item-search",
     ) as ItemSearchWidget;
@@ -711,9 +709,14 @@ function upgradeConfig(_config: Config): Config {
   }
 
   // Not tied to `configVersion`: that number belongs to Exiled Exchange 2.
-  if (!config.widgets.some((w) => w.wmType === "services")) {
+  config.windowOpacity ??= 90;
+  const tradeWidget = config.widgets.find((w) => w.wmType === "price-check") as
+    widget.PriceCheckWidget | undefined;
+  if (tradeWidget) tradeWidget.tradeInOverlay ??= true;
+  for (const wmType of ["panel", "services", "temple"]) {
+    if (config.widgets.some((w) => w.wmType === wmType)) continue;
     config.widgets.push({
-      ...defaultConfig().widgets.find((w) => w.wmType === "services")!,
+      ...defaultConfig().widgets.find((w) => w.wmType === wmType)!,
       wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
     });
   }
@@ -805,6 +808,13 @@ function getConfigForHost(): HostConfig {
       keepModKeys: true,
     });
   }
+  const panel = AppConfig("panel") as widget.PanelWidget;
+  if (panel.cheatSheetKey) {
+    actions.push({
+      shortcut: panel.cheatSheetKey,
+      action: { type: "hold", target: "cheat-sheet" },
+    });
+  }
   for (const command of config.commands) {
     if (command.hotkey) {
       actions.push({
@@ -829,28 +839,6 @@ function getConfigForHost(): HostConfig {
             action: { type: "stash-search", text: entry.text },
           });
         }
-      }
-    } else if (widget.wmType === "timer") {
-      const stopwatch = widget as widget.StopwatchWidget;
-      if (stopwatch.toggleKey) {
-        actions.push({
-          shortcut: stopwatch.toggleKey,
-          keepModKeys: true,
-          action: {
-            type: "trigger-event",
-            target: `stopwatch-start-stop:${widget.wmId}`,
-          },
-        });
-      }
-      if (stopwatch.resetKey) {
-        actions.push({
-          shortcut: stopwatch.resetKey,
-          keepModKeys: true,
-          action: {
-            type: "trigger-event",
-            target: `stopwatch-reset:${widget.wmId}`,
-          },
-        });
       }
     } else if (widget.wmType === "item-search") {
       const itemSearch = widget as ItemSearchWidget;

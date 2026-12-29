@@ -36,6 +36,11 @@ export interface ShortcutAction {
         text: string;
       }
     | {
+        // Tells when the key goes down and up
+        type: "hold";
+        target: "cheat-sheet";
+      }
+    | {
         type: "toggle-overlay";
       }
     | {
@@ -81,6 +86,8 @@ export type IpcEvent =
   | IpcOverlayRenderState
   | IpcHideExclusiveWidget
   | IpcTrackArea
+  | IpcReadTemple
+  | IpcTempleReading
   // events used by any type of Client:
   | IpcSaveConfig
   | IpcUpdaterState
@@ -89,6 +96,7 @@ export type IpcEvent =
   | IpcLogEntry
   | IpcHostConfig
   | IpcWidgetAction
+  | IpcWidgetHold
   | IpcItemText
   | IpcOcrText
   | IpcConfigChanged
@@ -109,6 +117,8 @@ type IpcFocusChange = Event<
     game: boolean;
     overlay: boolean;
     usingHotkey: boolean;
+    /** On Wayland nothing can be drawn over the game while playing */
+    isHiddenInGame: boolean;
   }
 >;
 
@@ -140,6 +150,29 @@ type IpcTrackArea = Event<
     dpr: number;
   }
 >;
+
+type IpcReadTemple = Event<"OVERLAY->MAIN::read-temple">;
+
+type IpcTempleReading = Event<
+  "MAIN->OVERLAY::temple-reading",
+  TempleReadResult
+>;
+
+/** What the Temple Console shows, in the format that the planner stores */
+export interface TempleOnScreen {
+  tiles: Record<string, { room: string; tier?: number; exits?: string[] }>;
+  hand: Array<{ room: string; exits?: string[] }>;
+  medallions?: Array<{ id: string; room?: string }>;
+}
+
+export type TempleReadResult =
+  | {
+      status: "ok";
+      temple: TempleOnScreen;
+      /** Tiles, "card 2" or "medallion 2", that were not recognized with certainty */
+      uncertain: string[];
+    }
+  | { status: "unavailable" | "capture-failed" | "not-found" };
 
 type IpcHostConfig = Event<"CLIENT->MAIN::update-host-config", HostConfig>;
 
@@ -176,6 +209,14 @@ type IpcWidgetAction = Event<
   "MAIN->CLIENT::widget-action",
   {
     target: string;
+  }
+>;
+
+type IpcWidgetHold = Event<
+  "MAIN->CLIENT::widget-hold",
+  {
+    target: string;
+    isDown: boolean;
   }
 >;
 

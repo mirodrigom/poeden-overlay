@@ -1,7 +1,14 @@
-import { screen, globalShortcut } from "electron";
+import path from "path";
+import { app, screen, globalShortcut } from "electron";
 import { uIOhook, UiohookKey, UiohookWheelEvent } from "uiohook-napi";
 import { isModKey, KeyToElectron } from "../../../ipc/KeyToCode";
-import { typeInChat, stashSearch } from "./text-box";
+import {
+  typeInChat,
+  stashSearch,
+  withX11Input,
+  type GameInput,
+} from "./text-box";
+import { WaylandInput } from "./WaylandInput";
 import { isSingleWhisper } from "../rules";
 import { WidgetAreaTracker } from "../windowing/WidgetAreaTracker";
 import { HostClipboard } from "./HostClipboard";
@@ -15,6 +22,8 @@ import type { ServerEvents } from "../server";
 type UiohookKeyT = keyof typeof UiohookKey;
 
 const COPY_RETRY_DELAY = 220;
+/** X11 repeats "up, down" while a key is held. */
+const HOLD_RELEASE_DELAY = 60;
 const UiohookToName = Object.fromEntries(
   Object.entries(UiohookKey).map(([k, v]) => [v, k]),
 );
@@ -24,7 +33,13 @@ export class Shortcuts {
   private stashScroll = false;
   private logKeys = false;
   private areaTracker: WidgetAreaTracker;
+  private held: { target: string; release?: NodeJS.Timeout } | null = null;
   private clipboard: HostClipboard;
+  private waylandInput = new WaylandInput(
+    path.join(app.getPath("userData"), "apt-data", "keyboard-permission"),
+  );
+
+  private isTypingOnWayland = false;
 
   static async create(
     logger: Logger,
@@ -67,12 +82,27 @@ export class Shortcuts {
 
     this.server.onEventAnyClient("CLIENT->MAIN::user-action", (e) => {
       if (e.action === "stash-search") {
-        stashSearch(e.text, this.clipboard, this.overlay);
+        this.typeInGame(async (input) => {
+          await stashSearch(e.text, input);
+        });
       } else if (e.action === "write-whisper" && isSingleWhisper(e.text)) {
-        this.overlay.assertGameActive();
-        typeInChat(e.text, false, this.clipboard);
+        this.typeInGame(async (input) => {
+          await typeInChat(e.text, false, input);
+        });
       }
     });
+
+    this.overlay.onGameKey = (shortcut, position) => {
+      this.runOnWayland(shortcut, position).catch(this.logWaylandError);
+    };
+    this.overlay.onWaylandGame = () => {
+      this.waylandInput
+        .wasAllowed()
+        .then(
+          async (isAllowed) => isAllowed && (await this.waylandInput.open()),
+        )
+        .catch(this.logWaylandError);
+    };
 
     uIOhook.on("keydown", (e) => {
       if (!this.logKeys) return;
@@ -88,6 +118,29 @@ export class Shortcuts {
       );
     });
 
+    uIOhook.on("keydown", (e) => {
+      if (!this.poeWindow.isActive) return;
+      const pressed = eventToString(e);
+      for (const { shortcut, action } of this.actions) {
+        if (action.type !== "hold" || shortcut !== pressed) continue;
+        clearTimeout(this.held?.release);
+        if (!this.held) this.sendHold(action.target, true);
+        this.held = { target: action.target };
+      }
+    });
+    uIOhook.on("keyup", (e) => {
+      const { held } = this;
+      if (!held || held.release) return;
+      const isSame = this.actions.some(
+        ({ shortcut, action }) =>
+          action.type === "hold" &&
+          action.target === held.target &&
+          shortcut === UiohookToName[e.keycode],
+      );
+      if (!isSame) return;
+      held.release = setTimeout(this.releaseHold, HOLD_RELEASE_DELAY);
+    });
+
     uIOhook.on("wheel", (e) => {
       if (!e.ctrlKey || !this.poeWindow.isActive || !this.stashScroll) return;
 
@@ -100,6 +153,100 @@ export class Shortcuts {
       }
     });
   }
+
+  private logWaylandError = (e: unknown) => {
+    this.logger.write(`error [Shortcuts] Wayland: ${(e as Error).message}`);
+  };
+
+  private typeInGame(type: (input: GameInput) => Promise<void>) {
+    if (this.poeWindow.waylandBounds) {
+      this.typeOnWayland(type).catch(this.logWaylandError);
+    } else {
+      this.overlay.assertGameActive();
+      withX11Input(this.clipboard, type);
+    }
+  }
+
+  private async typeOnWayland(type: (input: GameInput) => Promise<void>) {
+    if (this.isTypingOnWayland) return;
+    this.isTypingOnWayland = true;
+    try {
+      const input = this.waylandInput;
+      if (!(await input.open())) throw new Error("Typing was not allowed");
+      await this.overlay.focusGame();
+      await this.clipboard.restoreAfterOnWayland(input, async () => {
+        await type(input);
+      });
+    } finally {
+      this.isTypingOnWayland = false;
+    }
+  }
+
+  private async copyOnWayland(): Promise<string | null> {
+    if (this.isTypingOnWayland) return null;
+    this.isTypingOnWayland = true;
+    try {
+      const input = this.waylandInput;
+      if (!input.isReady) {
+        const wasAllowed = await input.wasAllowed();
+        if (!(await input.open())) throw new Error("Typing was not allowed");
+        // To answer the dialog, the player moved the mouse away from the item.
+        if (!wasAllowed) return null;
+      }
+      return await this.clipboard.copyItemOnWayland(input);
+    } finally {
+      this.isTypingOnWayland = false;
+    }
+  }
+
+  /** The same as `register`, for a key that KWin received. */
+  private async runOnWayland(
+    shortcut: string,
+    position: { x: number; y: number },
+  ) {
+    const action = this.actions.find((a) => a.shortcut === shortcut)?.action;
+    if (action?.type === "copy-item") {
+      const isInPanel = action.target === "price-check" || action.focusOverlay;
+      const copy = async () => await this.copyOnWayland();
+      const clipboard = this.overlay.canShowGameAlone
+        ? await this.overlay.withGameAlone(copy)
+        : await copy();
+      if (!clipboard) return;
+      this.server.sendEventTo("last-active", {
+        name: "MAIN->CLIENT::item-text",
+        payload: {
+          target: action.target,
+          clipboard,
+          position,
+          // Nothing is visible over the game without the focus.
+          focusOverlay: Boolean(isInPanel),
+        },
+      });
+      if (isInPanel) this.overlay.assertOverlayActive();
+    } else if (action?.type === "paste-in-chat") {
+      await this.typeOnWayland(async (input) => {
+        await typeInChat(action.text, action.send, input);
+      });
+    } else if (action?.type === "stash-search") {
+      await this.typeOnWayland(async (input) => {
+        await stashSearch(action.text, input);
+      });
+    }
+  }
+
+  private sendHold(target: string, isDown: boolean) {
+    this.server.sendEventTo("broadcast", {
+      name: "MAIN->CLIENT::widget-hold",
+      payload: { target, isDown },
+    });
+  }
+
+  private releaseHold = () => {
+    if (!this.held) return;
+    clearTimeout(this.held.release);
+    this.sendHold(this.held.target, false);
+    this.held = null;
+  };
 
   updateDelay(delay: number) {
     this.clipboard.updateDelay(delay);
@@ -159,9 +306,19 @@ export class Shortcuts {
         !duplicates.has(action.shortcut) ||
         action.action.type === "toggle-overlay",
     );
+    this.overlay.setGameKeys(
+      this.actions
+        .filter(({ action }) =>
+          ["copy-item", "paste-in-chat", "stash-search"].includes(action.type),
+        )
+        .map(({ shortcut }) => shortcut),
+    );
   }
 
   private register() {
+    // X11 does not see the keys here. KWin does; see `runOnWayland`.
+    if (this.poeWindow.waylandBounds) return;
+
     for (const entry of this.actions) {
       const isOk = globalShortcut.register(
         shortcutToElectron(entry.shortcut),
@@ -171,6 +328,9 @@ export class Shortcuts {
               `debug [Shortcuts] Action type: ${entry.action.type}`,
             );
           }
+
+          // Registered only to keep the key from the game; see `keydown`.
+          if (entry.action.type === "hold") return;
 
           if (entry.keepModKeys) {
             const nonModKey = entry.shortcut
@@ -190,14 +350,20 @@ export class Shortcuts {
             this.areaTracker.removeListeners();
             this.overlay.toggleActiveState();
           } else if (entry.action.type === "paste-in-chat") {
-            typeInChat(entry.action.text, entry.action.send, this.clipboard);
+            const { text, send } = entry.action;
+            this.typeInGame(async (input) => {
+              await typeInChat(text, send, input);
+            });
           } else if (entry.action.type === "trigger-event") {
             this.server.sendEventTo("broadcast", {
               name: "MAIN->CLIENT::widget-action",
               payload: { target: entry.action.target },
             });
           } else if (entry.action.type === "stash-search") {
-            stashSearch(entry.action.text, this.clipboard, this.overlay);
+            const { text } = entry.action;
+            this.typeInGame(async (input) => {
+              await stashSearch(text, input);
+            });
           } else if (entry.action.type === "copy-item") {
             const { action } = entry;
 
@@ -280,6 +446,7 @@ export class Shortcuts {
   }
 
   private unregister() {
+    this.releaseHold();
     globalShortcut.unregisterAll();
   }
 }

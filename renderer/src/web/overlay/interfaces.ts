@@ -6,6 +6,7 @@ export interface WidgetManager {
   poePanelWidth: ComputedRef<number>;
   size: Ref<{ width: number; height: number }>;
   active: Ref<boolean>;
+  isHiddenInGame: Ref<boolean>;
   widgets: ComputedRef<Widget[]>;
   show: (wmId: number) => void;
   hide: (wmId: number) => void;

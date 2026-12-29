@@ -115,6 +115,7 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
     overlayKey: "default",
     overlayBackground: "",
     overlayBackgroundClose: false,
+    windowOpacity: 90,
     restoreClipboard: false,
     commands: [],
     clientLog: null,

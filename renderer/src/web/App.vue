@@ -1,5 +1,5 @@
 <template>
-  <div id="app" class="font-poe-sc text-sm">
+  <div id="app" class="font-exo2 text-sm">
     <OverlayWindow />
   </div>
 </template>
@@ -17,7 +17,7 @@ import OverlayWindow from "./overlay/OverlayWindow.vue";
 @tailwind utilities;
 
 .table-stripped tbody tr:nth-child(odd) {
-  background: #353f52;
+  background: #23282d;
 }
 
 #app {
@@ -31,6 +31,10 @@ import OverlayWindow from "./overlay/OverlayWindow.vue";
   :focus {
     outline: 0;
   }
+
+  :focus-visible {
+    outline: 1px solid theme("colors.gold.400");
+  }
 }
 
 .layout-column {
@@ -40,15 +44,11 @@ import OverlayWindow from "./overlay/OverlayWindow.vue";
 }
 
 ::-webkit-scrollbar {
-  width: 0.875rem;
-}
-
-::-webkit-scrollbar-track {
-  -webkit-box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.3);
+  width: 0.625rem;
 }
 
 ::-webkit-scrollbar-thumb {
-  -webkit-box-shadow: inset 0 0 0.375rem rgba(0, 0, 0, 0.5);
+  @apply rounded-sm bg-gray-700;
 }
 
 input[type="number"]::-webkit-inner-spin-button,
@@ -57,11 +57,18 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 .btn {
-  @apply bg-gray-700;
+  @apply rounded-sm border border-gold-700 bg-transparent;
   @apply px-2 py-1;
-  @apply text-gray-400;
+  @apply text-gold-400;
   @apply leading-none;
-  @apply rounded;
+
+  &:hover:not(:disabled) {
+    @apply border-gold-600 bg-gold-700/30;
+  }
+
+  &:disabled {
+    @apply opacity-50;
+  }
 }
 
 .btn-icon {

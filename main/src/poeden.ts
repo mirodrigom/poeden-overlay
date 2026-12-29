@@ -3,14 +3,13 @@ import { promises as fs } from "fs";
 import path from "path";
 import { app, net, safeStorage } from "electron";
 import type { Logger } from "./RemoteLogger";
+import { howToGetByName } from "./item-details";
 import { isAllowedRoute, isOwnPage } from "./rules";
 
 /**
- * The only way out to the network for the UI.
- *
- * GGG's developer docs forbid using undocumented endpoints of their website,
- * so there is no generic proxy here: `/poeden/api/*` reaches a fixed list of
- * PoEden routes and nothing else. Do not add pathofexile.com.
+ * The way out to PoEden for the UI. It is not a generic proxy: `/poeden/api/*`
+ * reaches a fixed list of routes, `/poeden/item-details` one file of the site,
+ * and nothing else. Listings of the trade site go through `trade.ts`.
  */
 const BASE_URL = (process.env.POEDEN_URL ?? "https://poeden.com").replace(
   /\/+$/,
@@ -18,6 +17,7 @@ const BASE_URL = (process.env.POEDEN_URL ?? "https://poeden.com").replace(
 );
 const API_PREFIX = "/poeden/api/";
 const KEY_PATTERN = /^poeden_[\w-]{43}$/;
+const ITEM_DETAILS = "/assets/poe/items/poe2/details.json";
 const TIMEOUT_MS = 15_000;
 
 export function isTrusted(req: IncomingMessage): boolean {
@@ -37,6 +37,7 @@ export class PoedenApi {
   );
 
   private readonly ready: Promise<void>;
+  private itemDetails: Record<string, string[]> | null = null;
 
   constructor(
     server: Server,
@@ -61,6 +62,12 @@ export class PoedenApi {
 
     if (req.url === "/poeden/key") {
       await this.handleKey(req, res);
+      return;
+    }
+
+    if (req.url === "/poeden/item-details" && req.method === "GET") {
+      this.itemDetails ??= await this.fetchItemDetails();
+      sendJson(res, 200, { data: this.itemDetails });
       return;
     }
 
@@ -119,6 +126,19 @@ export class PoedenApi {
     } else {
       sendJson(res, 405, { message: "Method not allowed" });
     }
+  }
+
+  /** Public data of the site, so it goes without the key */
+  private async fetchItemDetails() {
+    const response = await net.fetch(BASE_URL + ITEM_DETAILS, {
+      headers: { "User-Agent": `poeden-overlay/${app.getVersion()}` },
+      credentials: "omit",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      throw new Error(`Item details answered ${response.status}`);
+    }
+    return howToGetByName(await response.json());
   }
 
   private async request(method: string, apiPath: string, key: string) {

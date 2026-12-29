@@ -3,8 +3,8 @@
     style="top: 0; left: 0; height: 100%; width: 100%; position: absolute"
     class="pointer-events-none flex h-full grow"
     :class="{
-      'flex-row': clickPosition === 'stash',
-      'flex-row-reverse': clickPosition === 'inventory',
+      'flex-row': clickPosition === 'stash' || isBrowserShown,
+      'flex-row-reverse': clickPosition === 'inventory' && !isBrowserShown,
     }"
   >
     <div
@@ -12,8 +12,19 @@
       class="layout-column shrink-0"
       style="width: var(--game-panel)"
     ></div>
+    <compact-price
+      v-if="compactPrice && item?.isOk()"
+      :item="item.value"
+      :price="compactPrice"
+      class="mx-2 shrink-0 self-start"
+      :style="{ marginTop: compactTop }"
+      @close="closePriceCheck"
+      @expand="isExpanded = true"
+    />
     <div
+      v-else
       id="price-window"
+      :class="$style.window"
       class="layout-column pointer-events-auto shrink-0 text-gray-200"
       style="width: 28.75rem"
     >
@@ -53,7 +64,7 @@
         <i v-else-if="xchgRateLoading()" class="fas fa-dna fa-spin px-2" />
         <div v-else class="w-8" />
       </AppTitleBar>
-      <div class="layout-column min-h-0 grow bg-gray-800">
+      <div class="layout-column min-h-0 grow">
         <background-info />
         <check-position-circle
           v-if="showCheckPos"
@@ -98,9 +109,10 @@
     <webview
       v-if="isBrowserShown"
       ref="iframeEl"
-      class="pointer-events-auto flex-1"
-      width="100%"
-      height="100%"
+      partition="persist:poeden-trade"
+      @did-navigate="handleBrowserNavigate"
+      class="pointer-events-auto h-full min-w-0 flex-1"
+      style="max-width: 72rem"
     />
     <div v-else class="layout-column min-w-0 flex-1">
       <div
@@ -111,7 +123,7 @@
         }"
       >
         <related-items
-          v-if="item?.isOk()"
+          v-if="item?.isOk() && !compactPrice"
           class="pointer-events-auto"
           :item="item.value"
           :click-position="clickPosition"
@@ -138,6 +150,9 @@ import { useI18n } from "vue-i18n";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import UiPopover from "@/web/ui/Popover.vue";
 import CheckedItem from "./CheckedItem.vue";
+import CompactPrice from "./CompactPrice.vue";
+import { createSearchKeeper } from "./trade/common";
+import { getDetailsId, isValuableBasetype } from "./trends/getDetailsId";
 import BackgroundInfo from "./BackgroundInfo.vue";
 import { MainProcess, Host } from "@/web/background/IPC";
 import { usePoeninja } from "../background/Prices";
@@ -181,7 +196,7 @@ export default defineComponent({
         smartInitialSearch: true,
         lockedInitialSearch: true,
         activateStockFilter: false,
-        builtinBrowser: false,
+        tradeInOverlay: true,
         hotkey: "D",
         hotkeyHold: "Ctrl",
         hotkeyLocked: "Ctrl + Alt + D",
@@ -206,6 +221,7 @@ export default defineComponent({
   components: {
     AppTitleBar,
     CheckedItem,
+    CompactPrice,
     UnidentifiedResolver,
     BackgroundInfo,
     RelatedItems,
@@ -238,6 +254,7 @@ export default defineComponent({
       xchgRateCurrency,
       initialLoading: xchgRateLoading,
       queuePricesFetch,
+      findPriceByQuery,
     } = usePoeninja();
 
     nextTick(() => {
@@ -247,6 +264,8 @@ export default defineComponent({
 
     const item = ref<null | Result<ParsedItem, ParseError>>(null);
     const advancedCheck = shallowRef(false);
+    /** The player asked for the filters of an item that has a known price */
+    const isExpanded = shallowRef(false);
     const checkPosition = shallowRef({ x: 1, y: 1 });
 
     MainProcess.onEvent("MAIN->CLIENT::item-text", (e) => {
@@ -280,6 +299,7 @@ export default defineComponent({
         });
       }
       closeBrowser();
+      isExpanded.value = false;
       wm.show(props.config.wmId);
       checkPosition.value = e.position;
       advancedCheck.value = e.focusOverlay;
@@ -352,19 +372,29 @@ export default defineComponent({
       props.config.wmFlags.includes("has-browser"),
     );
     const overlayKey = computed(() => AppConfig().overlayKey);
+    /** Rares have no reference price: for those the filters are what matters. */
+    const compactPrice = computed(() => {
+      if (isExpanded.value || isBrowserShown.value) return undefined;
+      if (!item.value?.isOk()) return undefined;
+      const parsed = item.value.value as ParsedItem;
+      if (isValuableBasetype(parsed)) return undefined;
+      const query = getDetailsId(parsed);
+      return query && findPriceByQuery(query);
+    });
+    /** Level with the item, without leaving the screen */
+    const compactTop = computed(() => {
+      const y = checkPosition.value.y - window.screenY;
+      return `clamp(1rem, ${Math.round(y)}px - 3rem, 100vh - 22rem)`;
+    });
     const showCheckPos = computed(
       () => wm.active.value && props.config.showCursor,
     );
     const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value));
     const clickPosition = computed(() => {
-      if (isBrowserShown.value) {
-        return "inventory";
-      } else {
-        return checkPosition.value.x > window.screenX + window.innerWidth / 2
-          ? "inventory"
-          : "stash";
-        // or {chat, vendor, center of screen}
-      }
+      return checkPosition.value.x > window.screenX + window.innerWidth / 2
+        ? "inventory"
+        : "stash";
+      // or {chat, vendor, center of screen}
     });
 
     watch(isBrowserShown, (isShown) => {
@@ -383,9 +413,11 @@ export default defineComponent({
           name: "OVERLAY->MAIN::focus-game",
           payload: undefined,
         });
-      } else if (isBrowserShown.value || !Host.isElectron) {
+      } else if (!Host.isElectron) {
         wm.hide(props.config.wmId);
       } else {
+        // With the browser, losing the focus does not hide it.
+        if (isBrowserShown.value) wm.hide(props.config.wmId);
         Host.sendEvent({
           name: "OVERLAY->MAIN::focus-game",
           payload: undefined,
@@ -401,7 +433,16 @@ export default defineComponent({
 
     const iframeEl = shallowRef<HTMLIFrameElement | null>(null);
 
+    let tradeLink = "";
+    let shouldReopen = createSearchKeeper();
+
+    function handleBrowserNavigate(e: Event & { url: string }) {
+      if (shouldReopen(e.url)) iframeEl.value!.src = tradeLink;
+    }
+
     function showBrowser(url: string) {
+      tradeLink = url;
+      shouldReopen = createSearchKeeper();
       wm.setFlag(props.config.wmId, "has-browser", true);
       nextTick(() => {
         iframeEl.value!.src = url;
@@ -421,6 +462,7 @@ export default defineComponent({
       clickPosition,
       isBrowserShown,
       iframeEl,
+      handleBrowserNavigate,
       closePriceCheck,
       title,
       stableOrbCost,
@@ -429,6 +471,9 @@ export default defineComponent({
       showCheckPos,
       checkPosition,
       item,
+      isExpanded,
+      compactPrice,
+      compactTop,
       advancedCheck,
       handleIdentification,
       overlayKey,
@@ -438,3 +483,10 @@ export default defineComponent({
   },
 });
 </script>
+
+<style lang="postcss" module>
+.window {
+  @apply border-x border-gold-700;
+  background: rgb(29 33 37 / var(--window-alpha));
+}
+</style>

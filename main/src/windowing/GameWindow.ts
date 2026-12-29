@@ -1,4 +1,4 @@
-import type { BrowserWindow } from "electron";
+import type { BrowserWindow, Rectangle } from "electron";
 import { EventEmitter } from "events";
 import { OverlayController, AttachEvent } from "electron-overlay-window";
 
@@ -8,9 +8,11 @@ export interface GameWindow {
 export class GameWindow extends EventEmitter {
   private _isActive = false;
   private _isTracking = false;
+  /** Position of a game that runs natively on Wayland, in logical pixels */
+  waylandBounds: Rectangle | null = null;
 
   get bounds() {
-    return OverlayController.targetBounds;
+    return this.waylandBounds ?? OverlayController.targetBounds;
   }
 
   get isActive() {

@@ -2,14 +2,15 @@
 
 Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
 
-- **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. For rares, choose the stats and open the search on the official trade site.
+- **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. The rest show the listings of the trade site: choose the stats and search again.
 - **Services**: carries, ascendancies, leveling and the rest of what PoEden lists. Contacting a seller writes the message in the game chat, and you press Enter to send it.
+- **Vaal Temple**: the PoEden temple planner over the game. With your temple and the cards on offer, it says which to play and where. **Read screen** copies them from the Temple Console: it takes one capture when you click, reads it on your computer and deletes it. For now this needs KDE with the game on Wayland; otherwise, copy them by hand.
 
 <img src="./docs/images/services.png" width="448" alt="Services grouped in sections such as Pinnacle bosses and Ascendancy, each with its icon, price, reviews and a Contact button. One shows the message written in the game chat.">
 
 | Unique | Rare |
 | --- | --- |
-| <img src="./docs/images/price-unique.png" width="400" alt="A unique amulet with its price and the change over 7 days."> | <img src="./docs/images/price-rare.png" width="400" alt="A rare ring with the stats to search for and a button to the trade site."> |
+| <img src="./docs/images/price-unique.png" width="400" alt="A unique amulet with its price and the change over 7 days."> | <img src="./docs/images/price-rare.png" width="400" alt="A rare ring with the stats to search for."> |
 
 The services and prices in these images are made up.
 
@@ -17,12 +18,17 @@ You need a PoEden API key. Create it in your PoEden settings and paste it in the
 
 ## What it does and does not do
 
-These limits come from [GGG's developer policy](https://www.pathofexile.com/developer/docs).
-
-- It does not call the trade site's internal endpoints (`/api/trade`, `/api/trade2`), so listings are seen on the site and not in the overlay. `main/specs/rules.test.mjs` checks this.
+- **Listings come from the trade site's internal endpoints (`/api/trade2`)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
+- It searches once for each item you check or each time you press **Search**, from your computer, and waits when the site asks to. Only the three routes that a price check needs are reachable; `main/specs/rules.test.mjs` checks this. PoEden's servers never receive the listings or your session.
 - One key press or click does one thing in the game. No message is sent for you.
 - It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
 - The API key stays in the main process, encrypted with the system keyring. Without a keyring, it is kept only until you close the app.
+
+## Native Wayland games on KDE
+
+With `PROTON_ENABLE_WAYLAND=1`, for example to use HDR, X11 apps cannot see the game. On KDE Plasma the overlay then loads a small script in KWin that reports which window is active and where the game is. It is removed when you quit.
+
+The overlay key, the price check, the chat commands and the stash searches work. The first time, KDE asks for permission to control the keyboard: the overlay uses it to copy the item under your cursor. Stash tab scrolling needs the game on X11, and widgets are hidden while you play. If the overlay is killed, the keys can stay taken until you open it again.
 
 ## Development
 

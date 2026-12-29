@@ -13,8 +13,10 @@ import { AppTray } from "./AppTray";
 import { OverlayVisibility } from "./windowing/OverlayVisibility";
 import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { PoedenApi } from "./poeden";
+import { TradeApi } from "./trade";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
+import { TempleReader } from "./temple/TempleReader";
 
 if (!app.requestSingleInstanceLock()) {
   app.exit();
@@ -68,6 +70,8 @@ let tray: AppTray;
     const appUpdater = new AppUpdater(eventPipe);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const _poedenApi = new PoedenApi(server, logger);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _tradeApi = new TradeApi(server, logger);
     const fileWriter = new FileWriter(eventPipe, logger);
     const gameLogWatcher = new GameLogWatcher(eventPipe, logger, fileWriter);
 
@@ -92,6 +96,8 @@ let tray: AppTray;
         const overlay = new OverlayWindow(eventPipe, logger, poeWindow);
         // eslint-disable-next-line no-new
         new OverlayVisibility(eventPipe, overlay);
+        // eslint-disable-next-line no-new
+        new TempleReader(eventPipe, logger, overlay);
         const shortcuts = await Shortcuts.create(
           logger,
           overlay,

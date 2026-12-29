@@ -1,0 +1,38 @@
+import type { Widget } from "../overlay/widgets";
+
+export type PanelTab =
+  "services" | "temple" | "search" | "sheets" | "library" | "settings";
+
+export interface PanelTabSpec {
+  id: PanelTab;
+  icon: string;
+  /** Widgets that live inside this tab instead of in a window of their own */
+  hosts: string[];
+}
+
+const icon = (name: string) => `/images/panel/${name}.webp`;
+
+export const PANEL_TABS: PanelTabSpec[] = [
+  { id: "services", icon: icon("nav-trade"), hosts: ["services"] },
+  { id: "temple", icon: icon("temple"), hosts: ["temple"] },
+  {
+    id: "search",
+    icon: icon("nav-stash"),
+    hosts: ["item-search", "stash-search"],
+  },
+  { id: "sheets", icon: icon("nav-atlas"), hosts: ["image-strip"] },
+  { id: "library", icon: icon("library"), hosts: ["library"] },
+  { id: "settings", icon: icon("settings"), hosts: [] },
+];
+
+export function tabOf(wmType: string): PanelTab | undefined {
+  return PANEL_TABS.find((tab) => tab.hosts.includes(wmType))?.id;
+}
+
+/** The widgets load their data only while they want to be shown. */
+export function syncHostedWidgets(widgets: Widget[], tab: PanelTab) {
+  for (const widget of widgets) {
+    const home = tabOf(widget.wmType);
+    if (home) widget.wmWants = home === tab ? "show" : "hide";
+  }
+}
