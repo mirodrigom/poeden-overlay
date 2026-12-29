@@ -4,6 +4,7 @@ Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
 
 - **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. For rares, choose the stats and open the search on the official trade site.
 - **Services**: carries, ascendancies, leveling and the rest of what PoEden lists. Contacting a seller writes the message in the game chat, and you press Enter to send it.
+- **Vaal Temple**: the PoEden temple planner over the game. With your temple and the cards on offer, it says which to play and where. **Read screen** copies them from the Temple Console: it takes one capture when you click, reads it on your computer and deletes it. For now this needs KDE with the game on Wayland; otherwise, copy them by hand.
 
 <img src="./docs/images/services.png" width="448" alt="Services grouped in sections such as Pinnacle bosses and Ascendancy, each with its icon, price, reviews and a Contact button. One shows the message written in the game chat.">
 
@@ -23,6 +24,12 @@ These limits come from [GGG's developer policy](https://www.pathofexile.com/deve
 - One key press or click does one thing in the game. No message is sent for you.
 - It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
 - The API key stays in the main process, encrypted with the system keyring. Without a keyring, it is kept only until you close the app.
+
+## Native Wayland games on KDE
+
+With `PROTON_ENABLE_WAYLAND=1`, for example to use HDR, X11 apps cannot see the game. On KDE Plasma the overlay then loads a small script in KWin that reports which window is active and where the game is. It is removed when you quit.
+
+In this mode only the overlay key works. The price check and the other hotkeys need the game on X11, and widgets are hidden while you play. If the overlay is killed, the key can stay taken until you open it again.
 
 ## Development
 

@@ -81,6 +81,8 @@ export type IpcEvent =
   | IpcOverlayRenderState
   | IpcHideExclusiveWidget
   | IpcTrackArea
+  | IpcReadTemple
+  | IpcTempleReading
   // events used by any type of Client:
   | IpcSaveConfig
   | IpcUpdaterState
@@ -140,6 +142,28 @@ type IpcTrackArea = Event<
     dpr: number;
   }
 >;
+
+type IpcReadTemple = Event<"OVERLAY->MAIN::read-temple">;
+
+type IpcTempleReading = Event<
+  "MAIN->OVERLAY::temple-reading",
+  TempleReadResult
+>;
+
+/** What the Temple Console shows, in the format that the planner stores */
+export interface TempleOnScreen {
+  tiles: Record<string, { room: string; tier?: number; exits?: string[] }>;
+  hand: Array<{ room: string; exits?: string[] }>;
+}
+
+export type TempleReadResult =
+  | {
+      status: "ok";
+      temple: TempleOnScreen;
+      /** Tiles, or "card 2", that were not recognized with certainty */
+      uncertain: string[];
+    }
+  | { status: "unavailable" | "capture-failed" | "not-found" };
 
 type IpcHostConfig = Event<"CLIENT->MAIN::update-host-config", HostConfig>;
 

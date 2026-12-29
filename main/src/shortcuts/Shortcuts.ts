@@ -162,6 +162,10 @@ export class Shortcuts {
   }
 
   private register() {
+    // They need to send keys to the game, which X11 cannot do here. KWin
+    // handles the overlay key; see OverlayWindow.
+    if (this.poeWindow.waylandBounds) return;
+
     for (const entry of this.actions) {
       const isOk = globalShortcut.register(
         shortcutToElectron(entry.shortcut),

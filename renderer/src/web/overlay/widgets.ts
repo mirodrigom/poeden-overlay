@@ -74,6 +74,10 @@ export interface ServicesWidget extends Widget {
   anchor: Anchor;
 }
 
+export interface TempleWidget extends Widget {
+  anchor: Anchor;
+}
+
 export interface DelveGridWidget extends Widget {
   toggleKey: string | null;
 }

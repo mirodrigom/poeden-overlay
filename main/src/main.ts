@@ -15,6 +15,7 @@ import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { PoedenApi } from "./poeden";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
+import { TempleReader } from "./temple/TempleReader";
 
 if (!app.requestSingleInstanceLock()) {
   app.exit();
@@ -92,6 +93,8 @@ let tray: AppTray;
         const overlay = new OverlayWindow(eventPipe, logger, poeWindow);
         // eslint-disable-next-line no-new
         new OverlayVisibility(eventPipe, overlay);
+        // eslint-disable-next-line no-new
+        new TempleReader(eventPipe, logger, overlay);
         const shortcuts = await Shortcuts.create(
           logger,
           overlay,

@@ -711,9 +711,10 @@ function upgradeConfig(_config: Config): Config {
   }
 
   // Not tied to `configVersion`: that number belongs to Exiled Exchange 2.
-  if (!config.widgets.some((w) => w.wmType === "services")) {
+  for (const wmType of ["services", "temple"]) {
+    if (config.widgets.some((w) => w.wmType === wmType)) continue;
     config.widgets.push({
-      ...defaultConfig().widgets.find((w) => w.wmType === "services")!,
+      ...defaultConfig().widgets.find((w) => w.wmType === wmType)!,
       wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
     });
   }
