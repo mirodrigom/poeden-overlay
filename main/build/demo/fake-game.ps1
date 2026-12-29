@@ -68,7 +68,7 @@ public class Game : Form {
   }
 
   protected override void OnKeyDown(KeyEventArgs e) {
-    if (e.KeyData == (Keys.Control | Keys.C)) Clipboard.SetText(item);
+    if (e.KeyData == (Keys.Control | Keys.C)) { Clipboard.SetText(item); Write("copy"); }
     else if (e.KeyData == (Keys.Control | Keys.V)) Write("paste " + Clipboard.GetText());
     else if (e.KeyCode == Keys.Enter) Write("enter");
     base.OnKeyDown(e);

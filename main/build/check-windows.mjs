@@ -171,11 +171,18 @@ async function check() {
     passed('reads the API key that the installed one saved')
   }
 
-  const press = (key, ...modifiers) => uIOhook.keyTap(UiohookKey[key], modifiers.map((m) => UiohookKey[m]))
+  // As a person does: the modifier stays down for a moment after the key.
+  async function press(modifier, key) {
+    uIOhook.keyToggle(UiohookKey[modifier], 'down')
+    await sleep(50)
+    uIOhook.keyTap(UiohookKey[key])
+    await sleep(300)
+    uIOhook.keyToggle(UiohookKey[modifier], 'up')
+  }
 
   // Attempts: the first keys can arrive before the page asks for its hotkeys.
   await until('price of the item', async () => {
-    press('D', 'Ctrl')
+    await press('Ctrl', 'D')
     await sleep(2500)
     return await page(`Boolean(${shown('The Eternal Spark', 'header')})`)
   })
@@ -184,7 +191,7 @@ async function check() {
 
   const panel = '[aria-label="PoEden"]'
   const isPanelOpen = async () => await page(`Boolean(document.hasFocus() && document.querySelector('${panel}')?.checkVisibility())`)
-  press('Space', 'Shift')
+  await press('Shift', 'Space')
   await until('panel', isPanelOpen)
   await until('services', async () => await page(`Boolean(${shown('The Arbiter of Ash', 'button')})`))
   photograph('panel')
@@ -205,7 +212,8 @@ async function check() {
   await page(`${shown('Contact', 'button')}.click()`)
   await until('message in the chat', () => gameLog().includes('paste @DemoSeller'))
   await sleep(1000)
-  assert.deepEqual(gameLog().trim().split(/\r?\n/).slice(1).map((line) => line.split(' ')[0]), ['enter', 'paste'])
+  const keys = gameLog().trim().split(/\r?\n/).map((line) => line.split(' ')[0])
+  assert.deepEqual(keys.filter((key) => key !== 'ready' && key !== 'copy'), ['enter', 'paste'])
   passed('writes the message in the chat and does not send it')
 
   const isClosed = new Promise((resolve) => app.once('exit', resolve))
