@@ -119,9 +119,7 @@
     "has_elemental_cold_affix": "Frío",
     "has_elemental_lightning_affix": "Relampago",
     "open_on_craftofexile": "Objeto base abierto en Craft of Exile",
-    "ascendancy_points": "Puntos: {0}",
-    "poe1": "El precio de ítems funciona solo en Path of Exile 2",
-    "poe1_help": "Con Path of Exile 1 podés usar los servicios, las teclas del chat, las búsquedas del stash y las láminas."
+    "ascendancy_points": "Puntos: {0}"
   },
   "item_category": {
     "prop": "Categoría: {0}",
@@ -635,5 +633,71 @@
     "log_keys_help": "Aparecen en el texto de abajo. Desactivalo cuando termines.",
     "updates": "Actualizaciones",
     "about": "Acerca de"
+  },
+  "poe1": {
+    "item": {
+      "not_group": "Ninguno de",
+      "count_one_group": "Uno de",
+      "disenchanting": "Desencantar",
+      "prop_quality": "(Calidad: {0}%)",
+      "ward": "Custodia: {0}",
+      "block": "Bloqueo: {0}%",
+      "crit": "Probabilidad de golpe crítico: {0}%",
+      "map_item_quantity": "Cantidad de ítems: {0}%",
+      "map_atlas_drops": "Botín del Atlas: {0}%",
+      "map_item_rarity": "Rareza de ítems: {0}%",
+      "map_pack_size": "Tamaño de grupos: {0}%",
+      "has_empty_modifier": "1 modificador vacío o fabricado",
+      "mercenary_6link": "6-Link con {0} gemas de asistencia de tier 3",
+      "heist_job_lockpicking": "Requiere Lockpicking (nivel {0})",
+      "heist_job_bruteforce": "Requiere Brute Force (nivel {0})",
+      "heist_job_perception": "Requiere Perception (nivel {0})",
+      "heist_job_demolition": "Requiere Demolition (nivel {0})",
+      "heist_job_counterthaumaturgy": "Requiere Counter-Thaumaturgy (nivel {0})",
+      "heist_job_trapdisarmament": "Requiere Trap Disarmament (nivel {0})",
+      "heist_job_agility": "Requiere Agility (nivel {0})",
+      "heist_job_deception": "Requiere Deception (nivel {0})",
+      "heist_job_engineering": "Requiere Engineering (nivel {0})",
+      "heist_target_priceless": "Objetivo del Heist: Priceless",
+      "heist_wings_total": "Alas en total: {0}",
+      "memory_strands": "Memory Strands: {0}",
+      "split": "Dividido",
+      "not_split": "No dividido",
+      "not_catalysed": "Sin catalizar",
+      "map_foil_reward": "{0} foil",
+      "chart_sulphur": "Dead Man's Sulphur: {0}%",
+      "stored_experience": "Experiencia guardada: {0}kk"
+    },
+    "filters": {
+      "tier_gilded": "Único",
+      "preset_bulk": "Por cantidad",
+      "hide_anointment": "El comprador probablemente cambie la unción",
+      "option_merc_required": "Req",
+      "option_merc_optional": "N-1",
+      "option_empty_affix": "Cualquiera",
+      "option_empty_prefix": "Prefijo",
+      "option_empty_suffix": "Sufijo",
+      "tag_foulborn": "foulborn",
+      "tag_vestigial": "vestigial",
+      "tag_not": "no",
+      "tag_explicit_infamous": "Mercenario",
+      "tag_explicit_essence": "Esencia",
+      "tag_explicit_rareonly": "solo raros",
+      "tag_brick": "brick",
+      "tag_mercenary_primary": "primaria",
+      "tag_mercenary_secondary": "secundaria",
+      "tag_mercenary_utility": "utilidad",
+      "tag_filter_group": "Grupo de stats"
+    },
+    "item_category": {
+      "azmeri_charm": "Amuleto Azmeri",
+      "idol": "Ídolo",
+      "graft": "Injerto",
+      "chart": "Carta",
+      "viscera_arm": "Víscera de brazo",
+      "viscera_leg": "Víscera de pierna",
+      "viscera_head": "Víscera de cabeza",
+      "viscera_body": "Víscera de torso"
+    }
   }
 }

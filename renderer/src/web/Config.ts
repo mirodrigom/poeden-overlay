@@ -92,6 +92,11 @@ export function poeWebApi() {
   if (preferredTradeSite === "www") {
     return "www.pathofexile.com";
   }
+  // The item data of that game is only in these, and in English for the rest.
+  const isTranslated = ["ru", "cmn-Hant", "ko"].includes(language);
+  if (AppConfig().game === "poe1" && !isTranslated) {
+    return "www.pathofexile.com";
+  }
   switch (language) {
     case "en":
       return "www.pathofexile.com";

@@ -2,7 +2,7 @@ import { DateTime } from "luxon";
 import { ParsedItem } from "@/parser";
 import { parseAffixStrings } from "@/parser/Parser";
 import { Host } from "@/web/background/IPC";
-import { poeWebApi } from "@/web/Config";
+import { poeWebApi, type Game } from "@/web/Config";
 import type { ItemFilters, StatFilter } from "../filters/interfaces";
 import { createTradeRequest as createBulkRequest } from "./pathofexile-bulk";
 import { createTradeRequest } from "./pathofexile-trade";
@@ -281,7 +281,6 @@ async function cached(
   return value;
 }
 
-/** One search and at most two pages: enough to see the price. */
 export async function searchListings(
   item: ParsedItem,
   filters: ItemFilters,
@@ -289,20 +288,30 @@ export async function searchListings(
   control: SearchControl,
 ): Promise<Listings> {
   const body = createTradeRequest(filters, stats, item);
-  const league = encodeURIComponent(filters.trade.league);
+  return await runSearch("poe2", filters.trade.league, body, control);
+}
+
+/** One search and at most two pages: enough to see the price. */
+export async function runSearch(
+  game: Game,
+  leagueId: string,
+  body: object,
+  control: SearchControl,
+): Promise<Listings> {
+  const league = `${game}/${encodeURIComponent(leagueId)}`;
   return await cached("search", league, body, control, async () => {
     const found = await request<{
       id: string;
       total: number;
       result: string[];
-    }>("search", `search/poe2/${league}`, control, body);
+    }>("search", `search/${league}`, control, body);
     const listed: Listing[] = [];
     const ids = found.result.slice(0, SHOWN);
     for (let i = 0; i < ids.length; i += PAGE_SIZE) {
       const page = ids.slice(i, i + PAGE_SIZE).join(",");
       const { result } = await request<{
         result: Array<FetchedListing | null>;
-      }>("fetch", `fetch/${page}?query=${found.id}`, control);
+      }>("fetch", `fetch/${game}/${page}?query=${found.id}`, control);
       listed.push(...result.flatMap((r) => (r ? [toListing(r)] : [])));
     }
     return { total: found.total, listed: groupListings(listed) };
@@ -316,12 +325,22 @@ export async function searchBulk(
   control: SearchControl,
 ): Promise<Listings> {
   const body = createBulkRequest(filters, item, [currency]);
-  const league = encodeURIComponent(filters.trade.league);
+  return await runBulk("poe2", filters.trade.league, body, currency, control);
+}
+
+export async function runBulk(
+  game: Game,
+  leagueId: string,
+  body: object,
+  currency: string,
+  control: SearchControl,
+): Promise<Listings> {
+  const league = `${game}/${encodeURIComponent(leagueId)}`;
   return await cached("exchange", league, body, control, async () => {
     const { total, result } = await request<{
       total: number;
       result: Record<string, ExchangeListing>;
-    }>("exchange", `exchange/poe2/${league}`, control, body);
+    }>("exchange", `exchange/${league}`, control, body);
     return { total, listed: toBulkListings(Object.values(result), currency) };
   });
 }

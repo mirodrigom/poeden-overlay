@@ -1,3 +1,4 @@
+import type { Game } from "../Config";
 import type { DivineRates } from "../services/services";
 
 export interface Amount {
@@ -6,12 +7,16 @@ export interface Amount {
 }
 
 /** First the easiest one to read, then the same price in another currency */
-export function inCurrencies(divines: number, rates: DivineRates): Amount[] {
+export function inCurrencies(
+  divines: number,
+  { chaos, exalted }: DivineRates,
+  game: Game = "poe2",
+): Amount[] {
   const divine: Amount = { amount: divines, currency: "divine" };
   const [currency, rate] =
-    rates.exalted != null && rates.exalted > 0
-      ? (["exalted", rates.exalted] as const)
-      : (["chaos", rates.chaos] as const);
+    game === "poe2" && exalted
+      ? (["exalted", exalted] as const)
+      : (["chaos", chaos] as const);
   if (!rate) return [divine];
 
   const other: Amount = { amount: divines * rate, currency };

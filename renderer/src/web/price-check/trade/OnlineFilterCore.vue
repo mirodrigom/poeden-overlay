@@ -71,7 +71,13 @@
         <ui-radio v-model="filters.currency" value="divine">{{
           t(":currency_only_div")
         }}</ui-radio>
-        <ui-radio v-model="filters.currency" value="exalted_divine">{{
+        <ui-radio
+          v-if="game === 'poe1'"
+          v-model="filters.currency"
+          value="chaos_divine"
+          >{{ t(":currency_chaos_div") }}</ui-radio
+        >
+        <ui-radio v-else v-model="filters.currency" value="exalted_divine">{{
           t(":currency_exalted_div")
         }}</ui-radio>
       </template>
@@ -80,8 +86,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType } from "vue";
+import { computed, defineComponent, PropType } from "vue";
 import { useI18nNs } from "@/web/i18n";
+import { AppConfig } from "@/web/Config";
 import type { ItemFilters } from "../filters/interfaces";
 import { useLeagues } from "@/web/background/Leagues";
 
@@ -107,6 +114,7 @@ export default defineComponent({
 
     return {
       tradeLeagues,
+      game: computed(() => AppConfig().game),
       t,
     };
   },

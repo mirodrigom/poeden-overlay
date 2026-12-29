@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
 import { computed, shallowRef, watch } from "vue";
-import { ItemRarity, type ParsedItem } from "@/parser";
+import { AppConfig } from "@/web/Config";
 import { useI18nNs } from "@/web/i18n";
 import { usePoeninja } from "@/web/background/Prices";
 import UiItemImg from "../ui/UiItemImg.vue";
@@ -68,7 +68,12 @@ import { inCurrencies } from "./compact-price";
 import { findHowToGet } from "./item-details";
 
 const props = defineProps<{
-  item: ParsedItem;
+  /** Of any of the two games */
+  item: {
+    info: { name: string; refName: string; icon: string };
+    rarity?: string;
+    stackSize?: { value: number };
+  };
   price: { primaryValue: number; change7d: number; url: string };
 }>();
 const emit = defineEmits<{ (e: "close" | "expand"): void }>();
@@ -79,7 +84,7 @@ const { t } = useI18nNs("panel");
 const { divineRates } = usePoeninja();
 
 const amounts = computed(() =>
-  inCurrencies(props.price.primaryValue, divineRates.value),
+  inCurrencies(props.price.primaryValue, divineRates.value, AppConfig().game),
 );
 const main = computed(() => amounts.value[0]);
 const other = computed(() => amounts.value[1]);
@@ -89,12 +94,13 @@ const stack = computed(() => {
   const [price] = inCurrencies(
     props.price.primaryValue * count,
     divineRates.value,
+    AppConfig().game,
   );
   return { count, price };
 });
 const change = computed(() => Math.round(props.price.change7d));
 const nameColor = computed(() =>
-  props.item.rarity === ItemRarity.Unique ? "text-unique" : "text-gold-300",
+  props.item.rarity === "Unique" ? "text-unique" : "text-gold-300",
 );
 
 const howToGet = shallowRef<string[]>([]);
@@ -102,6 +108,8 @@ watch(
   () => props.item.info.refName,
   async (name) => {
     howToGet.value = [];
+    // PoEden has these lines for the items of the second game.
+    if (AppConfig().game === "poe1") return;
     const lines = await findHowToGet(name);
     if (name === props.item.info.refName) {
       howToGet.value = lines.slice(0, MAX_LINES);

@@ -27,7 +27,7 @@
 
 | | | PoE 1 | PoE 2 |
 | --- | --- | :---: | :---: |
-| 💰 **Item prices** | `Ctrl + D` over an item. Currency and uniques show their price; the rest, the listings of the trade site | — | ✅ |
+| 💰 **Item prices** | `Ctrl + D` over an item. Currency and uniques show their price; the rest, the listings of the trade site | ✅ | ✅ |
 | ⚔️ **Services** | Carries, ascendancies and leveling from PoEden. It writes the message for the seller and you send it | ✅ | ✅ |
 | 🏛️ **Vaal Temple** | Which cards to play and where. **Read screen** copies your temple from the console | — | ✅ |
 | 🔎 **Stash searches** | Your saved searches, with one key | ✅ | ✅ |
@@ -35,6 +35,8 @@
 | 💬 **Chat commands** | `/hideout` and others, with one key | ✅ | ✅ |
 
 `Shift + Space` opens the panel. Choose the game and the league at the top.
+
+The items of Path of Exile 1 are read with the game in English, Russian, Korean or Traditional Chinese.
 
 ## Requirements
 
@@ -99,7 +101,7 @@ A security problem goes in a [private report](https://github.com/mirodrigom/poed
 
 ## What it does and does not do
 
-- **Listings come from the trade site's internal endpoints (`/api/trade2`)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
+- **Listings come from the trade site's internal endpoints (`/api/trade` for Path of Exile 1, `/api/trade2` for 2)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
 - Only the three routes that a price check needs are reachable; `main/specs/rules.test.mjs` checks this. PoEden's servers never receive the listings or your session.
 - One key press or click does one thing in the game. No message is sent for you.
 - It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
@@ -158,7 +160,7 @@ GitHub Actions then builds the three files and publishes them. Before that, it i
 
 ## Credits
 
-Fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), itself a fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade). MIT, see [LICENSE](./LICENSE). The `docs/` folder (except `docs/images`) and `DEVELOPING.md` are theirs and describe the original app.
+Fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), itself a fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade), which also gives the item data of [Path of Exile 1](./renderer/src/poe1/README.md). MIT, see [LICENSE](./LICENSE). The `docs/` folder (except `docs/images`) and `DEVELOPING.md` are theirs and describe the original app.
 
 Do not send changes from here to Exiled Exchange 2: its AI policy does not accept code written with these tools.
 
