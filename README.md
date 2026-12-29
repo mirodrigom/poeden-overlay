@@ -5,6 +5,14 @@ Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
 - **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. For rares, choose the stats and open the search on the official trade site.
 - **Services**: carries, ascendancies, leveling and the rest of what PoEden lists. Contacting a seller writes the message in the game chat, and you press Enter to send it.
 
+<img src="./docs/images/services.png" width="535" alt="List of services with price, reviews and a Contact button. One shows the message written in the game chat.">
+
+| Unique | Rare |
+| --- | --- |
+| <img src="./docs/images/price-unique.png" width="400" alt="A unique amulet with its price and the change over 7 days."> | <img src="./docs/images/price-rare.png" width="400" alt="A rare ring with the stats to search for and a button to the trade site."> |
+
+The services and prices in these images are made up.
+
 You need a PoEden API key. Create it in your PoEden settings and paste it in the overlay settings.
 
 ## What it does and does not do
@@ -36,7 +44,7 @@ cd main && npm ci && npm run dev
 
 ## Credits
 
-Fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), itself a fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade). MIT, see [LICENSE](./LICENSE). The `docs/` folder and `DEVELOPING.md` are theirs and describe the original app.
+Fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), itself a fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade). MIT, see [LICENSE](./LICENSE). The `docs/` folder (except `docs/images`) and `DEVELOPING.md` are theirs and describe the original app.
 
 Do not send changes from here to Exiled Exchange 2: its AI policy does not accept code written with these tools.
 
