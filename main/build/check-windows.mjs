@@ -189,6 +189,10 @@ async function check() {
   photograph('price')
   passed('Ctrl + D copies the item and shows its price')
 
+  // While a price is on the screen, the key of the overlay is for that window.
+  await page(`${shown('The Eternal Spark', 'header')}.querySelector('button').click()`)
+  await until('price closed', async () => !(await page(`Boolean(${shown('The Eternal Spark', 'header')})`)))
+
   const panel = '[aria-label="PoEden"]'
   const isPanelOpen = async () => await page(`Boolean(document.hasFocus() && document.querySelector('${panel}')?.checkVisibility())`)
   await press('Shift', 'Space')
