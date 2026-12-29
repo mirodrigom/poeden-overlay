@@ -65,7 +65,7 @@ test("reads the rooms, tiers, paths and cards of a real console", () => {
 });
 
 /** Average of the pixels under each new one, as the game would draw it */
-function resize(scale) {
+function resize(scale, rgb) {
   const [width, height] = [WIDTH, HEIGHT].map((v) => Math.floor(v * scale));
   const data = Buffer.alloc(width * height * 4);
   const steps = [0.17, 0.5, 0.83];
@@ -89,10 +89,56 @@ function resize(scale) {
 
 for (const scale of [0.62, 0.75, 1.25, 1.5, 2]) {
   test(`reads a brighter picture with blue first at ${scale}x`, () => {
-    const reading = readTempleConsole(resize(scale));
+    const reading = readTempleConsole(resize(scale, rgb));
     assert.deepEqual(reading, { temple: EXPECTED, uncertain: [] });
   });
 }
+
+// The right edge of another capture, over the same console.
+const MEDALLIONS = { x: 2276, y: 662, w: 300, h: 432 };
+const medallions = gunzipSync(
+  readFileSync(new URL("./data/temple-medallions.rgb.gz", import.meta.url)),
+);
+function withMedallions() {
+  const data = Buffer.from(rgb);
+  const { x, y, w, h } = MEDALLIONS;
+  for (let row = 0; row < h; row++) {
+    const from = row * w * 3;
+    medallions.copy(data, ((y + row) * WIDTH + x) * 3, from, from + w * 3);
+  }
+  return data;
+}
+const HELD = [
+  { id: "add_room", room: "vault" },
+  { id: "reroll_cards" },
+  { id: "upgrade" },
+  { id: "extra_restricted" },
+  { id: "upgrade" },
+  { id: "reroll_cards" },
+];
+
+for (const scale of [0.75, 1, 1.5]) {
+  test(`reads the medallions, and the room that one gives, at ${scale}x`, () => {
+    const reading = readTempleConsole(resize(scale, withMedallions()));
+    assert.deepEqual(reading, {
+      temple: { ...EXPECTED, medallions: HELD },
+      uncertain: [],
+    });
+  });
+}
+
+test("finds a single medallion, which is centred", () => {
+  const data = Buffer.from(rgb);
+  const all = withMedallions();
+  const from = { x: 2425, y: 821 };
+  for (let row = 0; row < 146; row++) {
+    const at = ((from.y + row) * WIDTH + from.x) * 3;
+    all.copy(data, at, at, at + 146 * 3);
+  }
+  const { temple, uncertain } = readTempleConsole(picture(data));
+  assert.deepEqual(temple.medallions, [{ id: "extra_restricted" }]);
+  assert.deepEqual(uncertain, []);
+});
 
 test("finds the cards when there are fewer and they moved", () => {
   const data = Buffer.from(rgb);

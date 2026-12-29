@@ -3,6 +3,7 @@
  * pixels: nothing here talks with the game or with the network.
  */
 import { ICONS, ICON_SIZE } from "./icons.ts";
+import { MEDALLIONS, MEDALLION_SIZE } from "./medallion-icons.ts";
 
 /** 8-bit pixels, with red first unless `isBgr` */
 export interface Picture {
@@ -26,8 +27,9 @@ export interface TempleReading {
   temple: {
     tiles: Record<string, TempleTile>;
     hand: Array<{ room: string; exits?: Exit[] }>;
+    medallions?: Array<{ id: string; room?: string }>;
   };
-  /** Tiles, or "card 2", that have something not recognized with certainty */
+  /** Tiles, "card 2" or "medallion 2", that have something not recognized with certainty */
   uncertain: string[];
 }
 
@@ -59,6 +61,21 @@ const FLOOR_SATURATION = 0.13;
 const PATH_PLAIN = 0.8;
 const FRAME_SATURATION = 0.4;
 const FRAME_MATCH = 0.75;
+
+/** The medallions are in two columns, from the right edge of the window */
+const MEDALLION_X = [227, 81];
+/** Centre of the rows, which are up to 3 and 146 apart */
+const MEDALLION_Y = 892;
+const MEDALLION_ROW = 146;
+const MEDALLION_ICON = 126.5;
+/** The icon of the room that `add_room` gives, inside its frame */
+const MEDALLION_ROOM_DY = -9;
+const MEDALLION_ROOM_RADIUS = 34;
+/** Correct ones score 0.77 or more, and the others with its frame up to 0.69 */
+const MEDALLION_SURE = 0.72;
+/** Something with the frame of a medallion */
+const MEDALLION_FRAME = 0.55;
+const MAX_MEDALLIONS = 6;
 
 /** Direction on the screen of each side of a tile */
 const SIDES: ReadonlyArray<[Exit, number, number]> = [
@@ -182,6 +199,23 @@ function toTemplate(rgba: Uint8Array): Template {
   return pixels;
 }
 
+const MEDALLION_TEMPLATES = MEDALLIONS.map(({ id, rgba }) => {
+  const pixels: Template = [];
+  const step = MEDALLION_ICON / MEDALLION_SIZE;
+  for (let i = 0; i < MEDALLION_SIZE * MEDALLION_SIZE; i++) {
+    const [r, g, b, alpha] = rgba.subarray(i * 4, i * 4 + 4);
+    const x = ((i % MEDALLION_SIZE) + 0.5) * step - MEDALLION_ICON / 2;
+    const y =
+      (Math.floor(i / MEDALLION_SIZE) + 0.5) * step - MEDALLION_ICON / 2;
+    // The game draws the room over it.
+    const isRoom =
+      id === "add_room" &&
+      Math.hypot(x, y - MEDALLION_ROOM_DY) < MEDALLION_ROOM_RADIUS;
+    if (alpha > 200 && !isRoom) pixels.push([x, y, r, g, b]);
+  }
+  return { room: id, pixels };
+});
+
 const luminance = (r: number, g: number, b: number) =>
   0.3 * r + 0.59 * g + 0.11 * b;
 
@@ -213,8 +247,13 @@ function correlation(screen: Screen, icon: Template, x: number, y: number) {
   return variance > 0 ? (ab - (a * b) / n) / Math.sqrt(variance) : 0;
 }
 
-function findIcon(screen: Screen, x: number, y: number): string | null {
-  const scores = TEMPLATES.map(({ room, pixels }) => {
+function bestMatches(
+  screen: Screen,
+  templates: ReadonlyArray<{ room: string; pixels: Template }>,
+  x: number,
+  y: number,
+) {
+  const scores = templates.map(({ room, pixels }) => {
     let best = { score: -1, dx: 0, dy: 0 };
     const attempt = (dx: number, dy: number) => {
       const score = correlation(screen, pixels, x + dx, y + dy);
@@ -228,8 +267,12 @@ function findIcon(screen: Screen, x: number, y: number): string | null {
       for (let i = -1; i <= 1; i++) attempt(dx + i, dy + j);
     }
     return { room, score: best.score };
-  }).sort((p, q) => q.score - p.score);
-  const [first, second] = scores;
+  });
+  return scores.sort((p, q) => q.score - p.score);
+}
+
+function findIcon(screen: Screen, x: number, y: number): string | null {
+  const [first, second] = bestMatches(screen, TEMPLATES, x, y);
   return first.score >= ICON_SURE && first.score - second.score >= ICON_MARGIN
     ? first.room
     : null;
@@ -331,6 +374,33 @@ function findCards(screen: Screen): number[] {
   return cards.sort((p, q) => p - q).slice(0, MAX_CARDS);
 }
 
+function findMedallions(screen: Screen) {
+  const slots: Array<{ x: number; y: number; id: string }> = [];
+  for (let half = -2; half <= 2; half++) {
+    const y = MEDALLION_Y + (half * MEDALLION_ROW) / 2;
+    for (const right of MEDALLION_X) {
+      const x = screen.width - right;
+      const matches = bestMatches(screen, MEDALLION_TEMPLATES, x, y);
+      const [first, second] = matches;
+      if (first.score < MEDALLION_FRAME) continue;
+      const isSure =
+        first.score >= MEDALLION_SURE &&
+        first.score - second.score >= ICON_MARGIN;
+      slots.push({ x, y, id: isSure ? first.room : "" });
+    }
+  }
+  const medallions: Array<{ id: string; room?: string }> = [];
+  const uncertain: string[] = [];
+  slots.slice(0, MAX_MEDALLIONS).forEach(({ x, y, id }, i) => {
+    // The room covers the part that tells this one apart from the others.
+    const room = id ? null : findIcon(screen, x, y + MEDALLION_ROOM_DY);
+    if (room) medallions.push({ id: "add_room", room });
+    else if (id && id !== "add_room") medallions.push({ id });
+    else uncertain.push(`medallion ${i + 1}`);
+  });
+  return { medallions, uncertain };
+}
+
 /** Returns `null` if the console is not on the screen. */
 export function readTempleConsole(picture: Picture): TempleReading | null {
   const screen = new Screen(picture);
@@ -373,5 +443,15 @@ export function readTempleConsole(picture: Picture): TempleReading | null {
     else if (exits.length) hand.push({ room: "path", exits });
     else uncertain.push(`card ${i + 1}`);
   });
-  return { temple: { tiles, hand }, uncertain };
+
+  const held = findMedallions(screen);
+  uncertain.push(...held.uncertain);
+  return {
+    temple: {
+      tiles,
+      hand,
+      ...(held.medallions.length ? { medallions: held.medallions } : {}),
+    },
+    uncertain,
+  };
 }
