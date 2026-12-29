@@ -109,6 +109,7 @@ vi.mock("@/web/background/IPC", () => ({
 export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
   const defaultConfig: Config = {
     configVersion: 99999999,
+    game: "poe2",
     overlayKey: "default",
     overlayBackground: "",
     overlayBackgroundClose: false,

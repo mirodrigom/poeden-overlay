@@ -46,7 +46,7 @@ describe("fetchServices", () => {
       const page = Number(new URLSearchParams(url.split("?")[1]).get("page"));
       return answer({ services: pages[page - 1], total: 3, totalPages: 2 });
     });
-    const res = await fetchServices("Standard");
+    const res = await fetchServices("poe2", "Standard");
     expect(ids(res.services)).toEqual(["a", "b", "c"]);
     expect(res.total).toBe(3);
   });
@@ -55,7 +55,7 @@ describe("fetchServices", () => {
     poeden.mockImplementation(async () =>
       answer({ services: [], total: 5000, totalPages: 100 }),
     );
-    await fetchServices("Standard");
+    await fetchServices("poe2", "Standard");
     expect(poeden).toHaveBeenCalledTimes(4);
   });
 });

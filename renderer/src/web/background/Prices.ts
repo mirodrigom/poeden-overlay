@@ -2,7 +2,7 @@ import { shallowRef, watch, readonly, computed } from "vue";
 import { createGlobalState } from "@vueuse/core";
 import { poeden, PoedenError, usePoedenAccount } from "./Poeden";
 import { useLeagues } from "./Leagues";
-import { AppConfig } from "../Config";
+import { AppConfig, type Config, type Game } from "../Config";
 import { PriceCheckWidget } from "../overlay/widgets";
 import { ITEM_BY_REF } from "@/assets/data";
 
@@ -175,6 +175,7 @@ export const usePoeninja = createGlobalState(() => {
       return;
     if (downloadController) downloadController.abort();
     const controller = (downloadController = new AbortController());
+    const { game } = AppConfig();
     try {
       isLoading.value = true;
       availableCoreCurrencies.value = getAvailableCoreCurrencies().map(
@@ -190,19 +191,25 @@ export const usePoeninja = createGlobalState(() => {
         selectedCoreCurrencyId.value = "exalted";
       }
 
-      const prices = await loadAllPrices(league.id, controller.signal);
+      const prices = await loadAllPrices(game, league.id, controller.signal);
       const divine = prices
         .get("currency")
         ?.find((price) => price.name === "Divine Orb");
 
-      PRICES_DB.value = indexPrices(prices, selectedLeagueToUrl());
-
-      // TODO: update to search for requested currency instead of divine
+      // For Path of Exile 1 there is no value in exalted: it comes from its own.
+      const exalted = prices
+        .get("currency")
+        ?.find((price) => price.name === "Exalted Orb")?.divineValue;
       const rates = divine && {
-        exalted: divine.exaltedValue ?? 0,
+        exalted: divine.exaltedValue ?? (exalted ? 1 / exalted : 0),
         chaos: divine.chaosValue,
       };
       divineRates.value = rates ?? {};
+      if (game === "poe1") {
+        lastUpdateTime = Date.now();
+        return;
+      }
+      PRICES_DB.value = indexPrices(prices, selectedLeagueToUrl());
       const preferred = selectedCoreCurrency.value;
 
       if (rates && Object.values(rates).some((v) => v >= 10)) {
@@ -408,12 +415,16 @@ export const usePoeninja = createGlobalState(() => {
     }
   });
 
-  watch(leagues.selectedId, () => {
-    xchgRate.value = undefined;
-    PRICES_DB.value = new Map();
-    divineRates.value = {};
-    load(true);
-  });
+  // Both games have a "Standard".
+  watch(
+    [() => (AppConfig() as Config | null)?.game, leagues.selectedId],
+    () => {
+      xchgRate.value = undefined;
+      PRICES_DB.value = new Map();
+      divineRates.value = {};
+      load(true);
+    },
+  );
 
   watch(selectedCoreCurrencyId, (curr, prev) => {
     if (curr === prev) return;
@@ -445,9 +456,13 @@ function priceKey(ns: string, name: string, variant?: string) {
   return JSON.stringify([ns, name, variant ?? null]);
 }
 
-async function loadAllPrices(league: string, signal: AbortSignal) {
+async function loadAllPrices(game: Game, league: string, signal: AbortSignal) {
   const out = new Map<string, PoedenPrice[]>();
-  const queue = [...PRICE_CATEGORIES];
+  // The items of the overlay are those of Path of Exile 2.
+  const queue =
+    game === "poe2"
+      ? [...PRICE_CATEGORIES]
+      : PRICE_CATEGORIES.filter(({ key }) => key === "currency");
   let failure: unknown;
 
   async function worker() {
@@ -455,7 +470,7 @@ async function loadAllPrices(league: string, signal: AbortSignal) {
       try {
         const { prices } = await poeden<{ prices: PoedenPrice[] }>(
           "prices",
-          { realm: "poe2", league, category: next.key, limit: 1000 },
+          { realm: game, league, category: next.key, limit: 1000 },
           { signal },
         );
         out.set(next.key, prices);

@@ -221,6 +221,7 @@ import { Host } from "@/web/background/IPC";
 import { useLeagues } from "@/web/background/Leagues";
 import { usePoedenAccount } from "@/web/background/Poeden";
 import { usePoeninja } from "@/web/background/Prices";
+import { AppConfig } from "../Config";
 import type { WidgetManager } from "../overlay/interfaces";
 import {
   byType,
@@ -357,7 +358,7 @@ async function load() {
   isLoading.value = true;
   error.value = "";
   try {
-    const res = await fetchServices(league.value);
+    const res = await fetchServices(AppConfig().game, league.value);
     if (id !== loadId) return;
     services.value = res.services;
     total.value = res.total;
@@ -369,7 +370,8 @@ async function load() {
   }
 }
 
-watch([league, account.connected], () => {
+// Both games have a "Standard".
+watch([() => AppConfig().game, league, account.connected], () => {
   ++loadId;
   isLoading.value = false;
   services.value = [];

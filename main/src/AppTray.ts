@@ -29,6 +29,15 @@ export class AppTray {
     server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {
       if (action === "quit") {
         app.quit();
+      } else if (action === "restart") {
+        // These two run from a temporary copy, which goes away with the app.
+        const execPath =
+          process.env.APPIMAGE ?? process.env.PORTABLE_EXECUTABLE_FILE;
+        app.relaunch({
+          ...(execPath && { execPath }),
+          args: process.argv.slice(1),
+        });
+        app.quit();
       }
     });
   }
@@ -40,7 +49,7 @@ export class AppTray {
         click: () => {
           dialog.showMessageBox({
             title: "Settings",
-            message: `Open Path of Exile 2 and press "${this.overlayKey}". Click on the button with cog icon there.`,
+            message: `Open the game and press "${this.overlayKey}". The settings and the league are in that panel.`,
           });
         },
       },

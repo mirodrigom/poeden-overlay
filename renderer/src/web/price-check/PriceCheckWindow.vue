@@ -316,7 +316,17 @@ export default defineComponent({
       performance.mark("price-check-event-end");
     });
 
-    function handleItemPaste(e: { clipboard: string; item: ParsedItem }) {
+    function handleItemPaste(e: {
+      clipboard: string;
+      item: ParsedItem;
+    }): Result<ParsedItem, ParseError> {
+      if (AppConfig().game === "poe1") {
+        return err({
+          name: "item.poe1",
+          message: "item.poe1_help",
+          rawText: e.clipboard,
+        });
+      }
       const newItem = (e.item ? ok(e.item) : parseClipboard(e.clipboard))
         .andThen((item) =>
           (item.category === ItemCategory.HeistContract &&

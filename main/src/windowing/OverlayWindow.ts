@@ -390,7 +390,7 @@ export class OverlayWindow {
       dialog.showErrorBox(
         "PoE2 window - No access",
         // ----------------------
-        "Path of Exile 2 is running with administrator rights.\n" +
+        "The game is running with administrator rights.\n" +
           "\n" +
           "You need to restart PoEden Overlay with administrator rights.",
       );

@@ -59,9 +59,12 @@ const { t } = useI18n();
 useAutoSave();
 
 const sections = computed(() => {
-  const { enableAlphas, alphas } = AppConfig();
+  const { enableAlphas, alphas, game } = AppConfig();
   const hasLibrary = enableAlphas && alphas.includes("library");
-  return SETTINGS_SECTIONS.filter(({ id }) => id !== "library" || hasLibrary);
+  return SETTINGS_SECTIONS.filter(({ id }) => {
+    if (id === "library") return hasLibrary;
+    return id !== "waystones" || game === "poe2";
+  });
 });
 const section = computed(() =>
   sections.value.some(({ id }) => id === currentSection.value)

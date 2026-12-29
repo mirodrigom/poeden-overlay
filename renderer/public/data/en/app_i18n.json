@@ -124,7 +124,9 @@
     "deadly": "Deadly",
     "wrong_language": "POE2 language doesn't match PoEden Overlay",
     "wrong_language_help": "POE2 is set to {0} but PoEden Overlay is currently set to {1}",
-    "duplicates": "Duplicates: {0}"
+    "duplicates": "Duplicates: {0}",
+    "poe1": "Prices of items work only in Path of Exile 2",
+    "poe1_help": "With Path of Exile 1 you can use the services, the chat keys, the stash searches and the cheat sheets."
   },
   "item_category": {
     "prop": "Category: {0}",
@@ -560,7 +562,10 @@
     "week": "{0}% in 7 days",
     "also": "Also",
     "stack": "Stack of {0}",
-    "how_to_get": "How to get it"
+    "how_to_get": "How to get it",
+    "game": "Game",
+    "restart_for": "Restart the overlay to use it over “{0}”.",
+    "restart": "Restart"
   },
   "options": {
     "section_account": "Account",
@@ -584,7 +589,7 @@
     "ready_notice": "Tell me when the overlay finds the game",
     "language": "Language",
     "language_of_game": "Language of the game",
-    "language_of_game_help": "It must match the one in Path of Exile 2, or items are not recognized.",
+    "language_of_game_help": "It must match the game, or items are not recognized.",
     "international_trade": "Search on www.pathofexile.com",
     "international_trade_help": "Instead of the trade site in your language.",
     "keys_help": "Click a box and press the keys. Backspace leaves it without a key.",

@@ -1,3 +1,5 @@
+import { AppConfig } from "../Config";
+
 /** By the tag that the trade site gives them */
 export const CURRENCIES = {
   chaos: { icon: "/images/chaos.png", name: "Chaos Orb" },
@@ -6,3 +8,10 @@ export const CURRENCIES = {
 };
 
 export type CommonCurrency = keyof typeof CURRENCIES;
+
+/** The same orbs are drawn differently in each game. */
+export function currencyIcon(currency: CommonCurrency): string {
+  return AppConfig().game === "poe1"
+    ? `/images/poe1/${currency}.webp`
+    : CURRENCIES[currency].icon;
+}

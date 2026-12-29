@@ -40,6 +40,11 @@ const BOSSES: Array<{ name: string; section: SectionId; icons: string[] }> = [
   },
   { name: "xesht", section: "pinnacle", icons: ["breachlord-sac"] },
   { name: "aberration", section: "pinnacle", icons: ["kalguuran-triskellion"] },
+  {
+    name: "pinnacle abyssal boss",
+    section: "pinnacle",
+    icons: ["poe1/abyssal-boss"],
+  },
   { name: "simulacrum", section: "pinnacle", icons: ["simulacrum"] },
   { name: "zarokh", section: "trials", icons: ["balbala-coin"] },
   {
@@ -52,7 +57,10 @@ const BOSSES: Array<{ name: string; section: SectionId; icons: string[] }> = [
   { name: "styrn", section: "expedition", icons: ["pinnacle-boss"] },
 ];
 
-const iconUrl = (name: string) => `/images/services/${name}.webp`;
+const iconUrl = (name: string) =>
+  name.startsWith("poe1/")
+    ? `/images/${name}.webp`
+    : `/images/services/${name}.webp`;
 
 /** Where a service is listed and what it is drawn with. */
 export function lookOf({ category, title }: Service): {

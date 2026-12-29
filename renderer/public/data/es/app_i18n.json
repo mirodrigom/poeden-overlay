@@ -119,7 +119,9 @@
     "has_elemental_cold_affix": "Frío",
     "has_elemental_lightning_affix": "Relampago",
     "open_on_craftofexile": "Objeto base abierto en Craft of Exile",
-    "ascendancy_points": "Puntos: {0}"
+    "ascendancy_points": "Puntos: {0}",
+    "poe1": "El precio de ítems funciona solo en Path of Exile 2",
+    "poe1_help": "Con Path of Exile 1 podés usar los servicios, las teclas del chat, las búsquedas del stash y las láminas."
   },
   "item_category": {
     "prop": "Categoría: {0}",
@@ -531,7 +533,10 @@
     "week": "{0}% en 7 días",
     "also": "También",
     "stack": "Stack de {0}",
-    "how_to_get": "Cómo conseguirlo"
+    "how_to_get": "Cómo conseguirlo",
+    "game": "Juego",
+    "restart_for": "Reiniciá el overlay para usarlo sobre “{0}”.",
+    "restart": "Reiniciar"
   },
   "options": {
     "section_account": "Cuenta",
@@ -555,7 +560,7 @@
     "ready_notice": "Avisarme cuando el overlay encuentra el juego",
     "language": "Idioma",
     "language_of_game": "Idioma del juego",
-    "language_of_game_help": "Tiene que ser el mismo de Path of Exile 2. Si no, los ítems no se reconocen.",
+    "language_of_game_help": "Tiene que ser el mismo del juego. Si no, los ítems no se reconocen.",
     "international_trade": "Buscar en www.pathofexile.com",
     "international_trade_help": "En lugar del sitio de trade en tu idioma.",
     "keys_help": "Hacé clic en un cuadro y apretá las teclas. Con Retroceso queda sin tecla.",

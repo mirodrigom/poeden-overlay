@@ -13,7 +13,7 @@
         class="h-10 w-auto"
         draggable="false"
       />
-      <span class="truncate text-gray-500">{{ league }}</span>
+      <game-choice />
       <div class="ml-auto flex shrink-0 items-center gap-5">
         <span
           v-for="rate in rates"
@@ -46,6 +46,7 @@
         </div>
       </div>
     </header>
+    <restart-notice />
 
     <div class="relative flex min-h-0 flex-1">
       <nav :class="$style.rail" :aria-label="t(':tools')">
@@ -104,7 +105,6 @@ export default {
 import { computed, inject, nextTick, provide, shallowRef, watch } from "vue";
 import { useI18nNs } from "@/web/i18n";
 import { Host } from "@/web/background/IPC";
-import { useLeagues } from "@/web/background/Leagues";
 import { usePoeninja } from "@/web/background/Prices";
 import { AppConfig } from "../Config";
 import type { WidgetManager } from "../overlay/interfaces";
@@ -112,6 +112,8 @@ import { registry } from "../overlay/widget-registry";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
 import { PANEL_TABS, syncHostedWidgets, tabOf } from "./tabs";
 import CheatSheetsTab from "./CheatSheetsTab.vue";
+import GameChoice from "./GameChoice.vue";
+import RestartNotice from "./RestartNotice.vue";
 import SearchTab from "./SearchTab.vue";
 import SettingsTab from "./SettingsTab.vue";
 
@@ -119,13 +121,14 @@ const props = defineProps<{ config: PanelWidget }>();
 
 const wm = inject<WidgetManager>("wm")!;
 const { t } = useI18nNs("panel");
-const { selectedId: league } = useLeagues();
 const { divineRates, queuePricesFetch } = usePoeninja();
 
 const tabs = computed(() => {
-  const { enableAlphas, alphas } = AppConfig();
+  const { enableAlphas, alphas, game } = AppConfig();
   const hasLibrary = enableAlphas && alphas.includes("library");
-  return PANEL_TABS.filter((item) => item.id !== "library" || hasLibrary);
+  return PANEL_TABS.filter(({ id, onlyIn }) =>
+    id === "library" ? hasLibrary : !onlyIn || onlyIn === game,
+  );
 });
 const tab = computed(() =>
   tabs.value.some((item) => item.id === props.config.tab)
@@ -155,7 +158,10 @@ watch(
 );
 
 const rates = computed(() =>
-  (["exalted", "chaos"] as const).flatMap((currency) => {
+  (AppConfig().game === "poe1"
+    ? (["chaos"] as const)
+    : (["exalted", "chaos"] as const)
+  ).flatMap((currency) => {
     const amount = divineRates.value[currency];
     return amount ? [{ currency, amount }] : [];
   }),
