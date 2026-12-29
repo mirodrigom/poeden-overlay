@@ -1,5 +1,8 @@
-# No update source yet. Without it, a build would look for updates upstream.
-publish: null
+# Where the app looks for new versions. The CI uploads the files, not the builder.
+publish:
+  provider: github
+  owner: mirodrigom
+  repo: poeden-overlay
 appId: "com.poeden.overlay"
 productName: "PoEden Overlay"
 npmRebuild: false

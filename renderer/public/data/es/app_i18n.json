@@ -257,20 +257,20 @@
     "delete": "eliminar"
   },
   "updates": {
-    "maybe_outdated": "Puede que tengas una versión desactualizada",
     "latest": "Tienes la última versión",
     "error": "Error al comprobar actualizaciones",
     "checking": "Comprobando actualizaciones",
-    "downloading": "Descargando…",
     "available": "Actualización disponible: {0}",
     "never_checked": "Última comprobación: nunca",
     "last_checked": "Última comprobación: {0}",
     "check_now": "Comprobar ahora",
-    "install_now": "Instalar ahora",
     "downloads_page": "Abrir la página de descargas",
-    "installed_on_exit": "Se instalará automáticamente al salir",
-    "download_manually": "Puedes descargarlo desde GitHub",
-    "download_disabled": "Has desactivado la descarga automática de actualizaciones"
+    "update_now": "Actualizar ahora",
+    "later": "Más tarde",
+    "retry": "Reintentar",
+    "progress": "Descargando la versión {0}: {1}%",
+    "failed": "No se pudo instalar la versión {0}",
+    "restarts": "El overlay se cierra y se vuelve a abrir solo"
   },
   "widget_menu": {
     "add": "agregar widget…",

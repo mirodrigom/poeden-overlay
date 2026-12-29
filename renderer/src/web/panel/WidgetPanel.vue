@@ -47,6 +47,7 @@
       </div>
     </header>
     <restart-notice />
+    <update-notice />
 
     <div class="relative flex min-h-0 flex-1">
       <nav :class="$style.rail" :aria-label="t(':tools')">
@@ -116,6 +117,7 @@ import GameChoice from "./GameChoice.vue";
 import RestartNotice from "./RestartNotice.vue";
 import SearchTab from "./SearchTab.vue";
 import SettingsTab from "./SettingsTab.vue";
+import UpdateNotice from "./UpdateNotice.vue";
 
 const props = defineProps<{ config: PanelWidget }>();
 

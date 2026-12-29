@@ -53,13 +53,13 @@
    | --- | --- |
    | [Installer](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-setup.exe) | Windows |
    | [Portable](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-portable.exe) | Windows, without installing. It keeps its settings in `%APPDATA%`, not next to the file |
-   | [AppImage](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-linux-x86_64.AppImage) | Linux. Make it executable: `chmod +x PoEden-Overlay-linux-x86_64.AppImage` |
+   | [AppImage](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-linux-x86_64.AppImage) | Linux. Make it executable: `chmod +x PoEden-Overlay-linux-x86_64.AppImage`. The first time, it adds a launcher to the menu and the desktop |
 
 2. Open it. The files are not signed, so Windows shows "Windows protected your PC" the first time: choose **More info** and **Run anyway**. [`SHA256SUMS.txt`](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/SHA256SUMS.txt) has the checksums.
 3. Create an API key in your [PoEden settings](https://poeden.com/settings) and paste it in the overlay.
 4. Put the game in **Windowed Fullscreen**: nothing can be drawn over exclusive fullscreen. If the game runs as administrator, the overlay has to as well.
 
-The app does not update itself: download the new version from the links above.
+The app looks for a new version on GitHub every time it starts. If there is one, it tells you: choose **Update now**, and it downloads it, installs it and opens again. The portable version takes you to the download instead.
 
 ## Report a problem
 
@@ -139,7 +139,7 @@ cd main && npm ci && npm run dev
 1. Write what changed under "Unreleased" in [CHANGELOG.md](./CHANGELOG.md) and merge it to `main`.
 2. In `main`, run `npm run release -- 0.2.0`. It sets the version, commits, tags and pushes.
 
-GitHub Actions then builds the three files and publishes them. Before that, it installs the app on Windows and tries it over a fake game: hotkeys, price check, screen reading and chat. If something fails, nothing is published. The same check runs in every pull request.
+GitHub Actions then builds the three files and publishes them. Before that, it installs the app on Windows and tries it over a fake game: hotkeys, price check, screen reading and chat. It also checks that an older version updates itself to the new one. If something fails, nothing is published. The same check runs in every pull request.
 
 ## Credits
 
