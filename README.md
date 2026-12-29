@@ -76,34 +76,7 @@ Never paste your API key or the cookies of the trade site. To send code, read [C
 
 ## How it works
 
-```mermaid
-flowchart LR
-  game["🎮 Path of Exile"]
-
-  subgraph pc["Your computer · PoEden Overlay"]
-    main["Main process<br/>hotkeys · API key encrypted"]
-    ui["Panel<br/>prices · services · settings"]
-    cache[("Trade cache<br/>15 minutes")]
-    web["Temple planner<br/>(embedded page)"]
-  end
-
-  subgraph poeden["poeden.com"]
-    api["API /api/v1<br/>60 units a minute per account"]
-    temple["/temple"]
-  end
-
-  ninja["poe.ninja"]
-  trade["GGG trade site<br/>/api/trade2"]
-
-  game -- "item copied by your key press" --> main
-  main -- "chat message, you send it" --> game
-  main <--> ui
-  ui <--> cache
-  main -- "leagues, prices, services, contact" --> api
-  main -- "search, exchange, fetch<br/>one search per key press" --> trade
-  web --> temple
-  api -- "every 30 minutes" --> ninja
-```
+<img src="./docs/images/how-it-works.svg" alt="The game and the overlay run on your computer. Prices, services and the temple planner use poeden.com. Price checks go straight from your computer to the GGG trade site.">
 
 - **PoEden** gets your API key and what you ask for: a league, a category, or the message for a seller. It never gets your trade listings or your session of the trade site.
 - **The trade site** is asked from your computer, only when you check an item or press **Search**. The overlay follows the limits that the site announces in each answer and waits when it has to.

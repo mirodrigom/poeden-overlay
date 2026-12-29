@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 560" role="img" aria-labelledby="t d">
+<title id="t">How PoEden Overlay works</title><desc id="d">Path of Exile and the overlay run on your computer. Prices, services and the temple planner use poeden.com. Price checks go from your computer straight to the GGG trade site.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#171411"/><stop offset="1" stop-color="#0d0f15"/></linearGradient>
+<marker id="ag" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#e0b154"/></marker>
+<marker id="av" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#b58cf0"/></marker>
+<marker id="an" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#6fcf97"/></marker>
+<marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#6db3f2"/></marker>
+<marker id="ao" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#ff9f43"/></marker>
+</defs>
+<style>
+text{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.h{font-size:18px;font-weight:600;fill:#f4efe6}.p{font-size:14px;fill:#b9b2a6}.z{font-size:13px;font-weight:700;letter-spacing:1.6px}
+.l{font-size:13.5px;fill:#ddd5c7}.f{fill:none;stroke-width:2;stroke-dasharray:7 6;animation:m 1.2s linear infinite}
+@keyframes m{to{stroke-dashoffset:-13}}
+@media (prefers-reduced-motion:reduce){.f{animation:none}}
+</style>
+<rect width="1240" height="560" rx="18" fill="url(#bg)"/>
+<rect x="24" y="24" width="776" height="512" rx="16" fill="#6fcf97" fill-opacity=".05" stroke="#6fcf97" stroke-opacity=".45"/><text x="44" y="52" class="z" fill="#6fcf97">YOUR COMPUTER</text>
+<rect x="48" y="235" width="190" height="90" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="48" y="247" width="4" height="66" rx="2" fill="#6fcf97"/>
+<text x="68" y="276" class="h">Path of Exile</text>
+<text x="68" y="298" class="p">1 and 2</text>
+<rect x="420" y="64" width="356" height="448" rx="16" fill="#e0b154" fill-opacity=".05" stroke="#e0b154" stroke-opacity=".45"/><text x="440" y="92" class="z" fill="#e0b154">POEDEN OVERLAY</text>
+<rect x="444" y="110" width="308" height="112" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="444" y="122" width="4" height="88" rx="2" fill="#e0b154"/>
+<text x="464" y="152" class="h">Prices and services</text>
+<text x="464" y="174" class="p">Orbs, uniques, player services</text>
+<text x="464" y="194" class="p">API key encrypted on disk</text>
+<rect x="444" y="248" width="308" height="92" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="444" y="260" width="4" height="68" rx="2" fill="#e0b154"/>
+<text x="464" y="290" class="h">Temple planner</text>
+<text x="464" y="312" class="p">PoE2 Vaal Temple</text>
+<rect x="444" y="366" width="308" height="122" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="444" y="378" width="4" height="98" rx="2" fill="#b58cf0"/>
+<text x="464" y="413" class="h">Price check · Ctrl + D</text>
+<text x="464" y="435" class="p">Reads the item you point at</text>
+<text x="464" y="455" class="p">Remembers searches for 15 minutes</text>
+<path class="f" d="M242 265H416" stroke="#6fcf97" marker-end="url(#an)"/>
+<text x="329" y="253" class="l" text-anchor="middle">item you copy</text>
+<path class="f" d="M416 297H242" stroke="#e0b154" marker-end="url(#ag)"/>
+<text x="329" y="320" class="l" text-anchor="middle">message you send</text>
+<rect x="912" y="64" width="304" height="292" rx="16" fill="#e0b154" fill-opacity=".05" stroke="#e0b154" stroke-opacity=".45"/><text x="932" y="92" class="z" fill="#e0b154">POEDEN.COM</text>
+<rect x="936" y="110" width="256" height="112" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="936" y="122" width="4" height="88" rx="2" fill="#e0b154"/>
+<text x="956" y="152" class="h">Public API</text>
+<text x="956" y="174" class="p">60 units a minute</text>
+<text x="956" y="194" class="p">Prices from poe.ninja</text>
+<rect x="936" y="248" width="256" height="92" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="936" y="260" width="4" height="68" rx="2" fill="#e0b154"/>
+<text x="956" y="290" class="h">Temple page</text>
+<text x="956" y="312" class="p">Shown inside the overlay</text>
+<rect x="912" y="372" width="304" height="140" rx="16" fill="#b58cf0" fill-opacity=".05" stroke="#b58cf0" stroke-opacity=".45"/><text x="932" y="400" class="z" fill="#b58cf0">GRINDING GEAR GAMES</text>
+<rect x="936" y="412" width="256" height="80" rx="11" fill="#1d1f28" stroke="#34363f"/><rect x="936" y="424" width="4" height="56" rx="2" fill="#b58cf0"/>
+<text x="956" y="448" class="h">Trade site</text>
+<text x="956" y="470" class="p">/api/trade2</text>
+<path class="f" d="M756 166H932" stroke="#e0b154" marker-end="url(#ag)" marker-start='url(#ag)'/>
+<path class="f" d="M756 294H932" stroke="#e0b154" marker-end="url(#ag)"/>
+<path class="f" d="M756 452H932" stroke="#b58cf0" marker-end="url(#av)" marker-start='url(#av)'/>
+<text x="844" y="434" class="l" text-anchor="middle">direct</text>
+</svg>
