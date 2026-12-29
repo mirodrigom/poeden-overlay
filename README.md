@@ -5,7 +5,7 @@ Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
 - **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. For rares, choose the stats and open the search on the official trade site.
 - **Services**: carries, ascendancies, leveling and the rest of what PoEden lists. Contacting a seller writes the message in the game chat, and you press Enter to send it.
 
-<img src="./docs/images/services.png" width="535" alt="List of services with price, reviews and a Contact button. One shows the message written in the game chat.">
+<img src="./docs/images/services.png" width="448" alt="Services grouped in sections such as Pinnacle bosses and Ascendancy, each with its icon, price, reviews and a Contact button. One shows the message written in the game chat.">
 
 | Unique | Rare |
 | --- | --- |
@@ -47,5 +47,7 @@ cd main && npm ci && npm run dev
 Fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), itself a fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade). MIT, see [LICENSE](./LICENSE). The `docs/` folder (except `docs/images`) and `DEVELOPING.md` are theirs and describe the original app.
 
 Do not send changes from here to Exiled Exchange 2: its AI policy does not accept code written with these tools.
+
+Game artwork, such as the item icons in the services list, is property of Grinding Gear Games.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@specs/vitest.setup";
 import { Host } from "@/web/background/IPC";
+import { existsSync } from "node:fs";
+import { bySection, lookOf } from "@/web/services/catalog";
 import {
   contactSeller,
   fetchServices,
@@ -73,6 +75,60 @@ describe("groupOf", () => {
     const title = "4th Ascendancy carry";
     expect(groupOf(service("a", { category, title }))).toBe("ascendancy");
     expect(groupOf(service("b", { category, title: "1-60" }))).toBe("leveling");
+  });
+});
+
+describe("bySection", () => {
+  const leveling = { category: "leveling-mapping" };
+  // Titles as the site publishes them.
+  const list = [
+    service("Challenge 3", { category: "challenges" }),
+    service("Leech XP", leveling),
+    service("4th Ascendancy (Trial of Chaos)", leveling),
+    service("4th Ascendancy (Trial of the Sekhemas)", leveling),
+    service("A boss added later"),
+    service("Styrn, Fallen Knight of Aldur"),
+    service("Uhtred, The Stardrinker"),
+    service("Olroth, Origin of the Fall"),
+    service("The Trialmaster"),
+    service("Zarokh, the Temporal"),
+    service("Simulacrum"),
+    service("The Aberration"),
+    service("Xesht, We That Are One"),
+    service("The King in the Mists"),
+    service("Vessel of Kulemak"),
+    service("Tangmazu, The Raven Trickster"),
+    service("The Bodach"),
+    service("The Arbiter of Divinity"),
+    service("The Arbiter of Ash"),
+    service("Hideout", { category: "new-category" }),
+  ];
+
+  it("lists sections in a fixed order and loses no service", () => {
+    const sections = bySection(list);
+    expect(sections.map((s) => [s.id, s.services.length])).toEqual([
+      ["pinnacle", 9],
+      ["trials", 2],
+      ["expedition", 3],
+      ["bosses", 1],
+      ["ascendancy", 2],
+      ["leveling", 1],
+      ["challenges", 1],
+      ["other", 1],
+    ]);
+  });
+
+  it("keeps the chosen sort inside a section", () => {
+    const [pinnacle] = bySection([service("Xesht"), service("The Bodach")]);
+    expect(ids(pinnacle.services)).toEqual(["Xesht", "The Bodach"]);
+  });
+
+  it("only uses icons that ship with the app", () => {
+    const icons = [
+      ...list.flatMap((s) => lookOf(s).icons),
+      ...bySection(list).map((s) => s.icon),
+    ];
+    expect(icons.filter((icon) => !existsSync(`public${icon}`))).toEqual([]);
   });
 });
 

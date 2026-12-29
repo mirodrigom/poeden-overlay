@@ -1,4 +1,5 @@
 import { poeden } from "@/web/background/Poeden";
+import { lookOf } from "./catalog";
 
 export interface Service {
   id: string;
@@ -57,16 +58,14 @@ export async function contactSeller(id: string) {
 }
 
 export function groupOf(service: Service): Exclude<ServiceGroup, "all"> {
-  switch (service.category) {
-    case "boss-carries":
+  const { section } = lookOf(service);
+  switch (section) {
+    case "pinnacle":
+    case "trials":
+    case "expedition":
       return "bosses";
-    case "challenges":
-      return "challenges";
-    case "leveling-mapping":
-      // The site keeps both in one category.
-      return /ascendanc/i.test(service.title) ? "ascendancy" : "leveling";
     default:
-      return "other";
+      return section;
   }
 }
 

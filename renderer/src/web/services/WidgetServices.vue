@@ -63,65 +63,93 @@
         >
           {{ isLoading ? t("Loading...") : t(":empty") }}
         </p>
-        <ul class="min-h-0 overflow-y-auto">
-          <li v-for="s in shown" :key="s.id" :class="$style.row">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-baseline gap-2">
-                <span class="truncate" :title="s.title">{{ s.title }}</span>
-                <span class="ml-auto shrink-0 font-bold text-yellow-200">{{
-                  priceText(s)
-                }}</span>
-              </div>
-              <p
-                v-if="s.description"
-                class="truncate text-xs text-gray-400"
-                :title="s.description"
-              >
-                {{ s.description }}
-              </p>
-              <div class="flex gap-3 text-xs text-gray-500">
-                <span v-if="s.seller.vouches"
-                  >{{ t(":vouches", [s.seller.positive, s.seller.negative]) }}
-                </span>
-                <span v-else>{{ t(":no_vouches") }}</span>
-                <span v-if="s.seller.region">{{ s.seller.region }}</span>
-                <span v-if="s.mapOwner">{{ t(`:map_${s.mapOwner}`) }}</span>
-              </div>
-              <div v-if="contacts[s.id]" class="mt-1 text-xs">
-                <p v-if="contacts[s.id].error" class="text-red-400">
-                  {{ contacts[s.id].error }}
-                </p>
-                <template v-else>
-                  <p class="select-all break-words font-sans text-gray-300">
-                    {{ contacts[s.id].message }}
-                  </p>
+        <div class="min-h-0 overflow-y-auto">
+          <section v-for="section in sections" :key="section.id">
+            <h2 :class="$style.section">
+              <img :src="section.icon" alt="" class="h-5 w-5 object-contain" />
+              {{ t(`:section_${section.id}`) }}
+              <span class="text-gray-500">{{ section.services.length }}</span>
+              <a
+                v-if="section.url"
+                :href="section.url"
+                target="_blank"
+                class="ml-auto text-xs text-gray-400 hover:text-gray-100"
+                >{{ t(":see_on_site") }} <i class="fas fa-external-link-alt"></i
+              ></a>
+            </h2>
+            <ul>
+              <li v-for="s in section.services" :key="s.id" :class="$style.row">
+                <service-icon :icons="lookOf(s).icons" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-baseline gap-2">
+                    <span class="truncate" :title="s.title">{{ s.title }}</span>
+                    <span
+                      class="ml-auto flex shrink-0 items-center gap-1 self-center font-bold text-yellow-200"
+                    >
+                      {{ priceText(s) }}
+                      <img
+                        v-if="s.price.amount"
+                        :src="CURRENCY_ICONS[s.price.currency]"
+                        :alt="t(`:${s.price.currency}`)"
+                        :title="t(`:${s.price.currency}`)"
+                        class="h-5 w-5 object-contain"
+                      />
+                    </span>
+                  </div>
                   <p
-                    v-if="contacts[s.id].characterKnown === false"
-                    class="text-orange-400"
+                    v-if="s.description"
+                    class="truncate text-xs text-gray-400"
+                    :title="s.description"
                   >
-                    {{ t(":no_character") }}
+                    {{ s.description }}
                   </p>
-                  <p v-if="canWrite" class="text-gray-500">
-                    {{ t(":press_enter") }}
-                  </p>
-                </template>
-              </div>
-            </div>
-            <button
-              class="btn shrink-0 self-center"
-              :disabled="contacting != null"
-              @click="contact(s)"
-            >
-              {{
-                contacting === s.id
-                  ? t("Loading...")
-                  : canWrite
-                    ? t(":contact")
-                    : t(":show_message")
-              }}
-            </button>
-          </li>
-        </ul>
+                  <div class="flex gap-3 text-xs text-gray-500">
+                    <span v-if="s.seller.vouches"
+                      >{{
+                        t(":vouches", [s.seller.positive, s.seller.negative])
+                      }}
+                    </span>
+                    <span v-else>{{ t(":no_vouches") }}</span>
+                    <span v-if="s.seller.region">{{ s.seller.region }}</span>
+                    <span v-if="s.mapOwner">{{ t(`:map_${s.mapOwner}`) }}</span>
+                  </div>
+                  <div v-if="contacts[s.id]" class="mt-1 text-xs">
+                    <p v-if="contacts[s.id].error" class="text-red-400">
+                      {{ contacts[s.id].error }}
+                    </p>
+                    <template v-else>
+                      <p class="select-all break-words font-sans text-gray-300">
+                        {{ contacts[s.id].message }}
+                      </p>
+                      <p
+                        v-if="contacts[s.id].characterKnown === false"
+                        class="text-orange-400"
+                      >
+                        {{ t(":no_character") }}
+                      </p>
+                      <p v-if="canWrite" class="text-gray-500">
+                        {{ t(":press_enter") }}
+                      </p>
+                    </template>
+                  </div>
+                </div>
+                <button
+                  class="btn shrink-0 self-center"
+                  :disabled="contacting != null"
+                  @click="contact(s)"
+                >
+                  {{
+                    contacting === s.id
+                      ? t("Loading...")
+                      : canWrite
+                        ? t(":contact")
+                        : t(":show_message")
+                  }}
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
         <p v-if="total > services.length" class="p-2 text-xs text-gray-500">
           {{ t(":showing", [services.length, total]) }}
         </p>
@@ -167,6 +195,8 @@ import {
   type ServiceGroup,
   type ServiceSort,
 } from "./services";
+import { bySection, lookOf } from "./catalog";
+import ServiceIcon from "./ServiceIcon.vue";
 import Widget from "../overlay/Widget.vue";
 import ConnectPoeden from "./ConnectPoeden.vue";
 
@@ -180,6 +210,11 @@ const GROUPS: ServiceGroup[] = [
   "challenges",
   "other",
 ];
+const CURRENCY_ICONS = {
+  chaos: "/images/chaos.png",
+  divine: "/images/divine.png",
+  exalted: "/images/exa.png",
+};
 const STALE_MS = 60_000;
 
 const wm = inject<WidgetManager>("wm")!;
@@ -214,6 +249,7 @@ const groups = computed(() =>
         : services.value.filter((s) => groupOf(s) === id).length,
   })).filter((g) => g.id === "all" || g.id === group.value || g.count > 0),
 );
+const sections = computed(() => bySection(shown.value));
 const shown = computed(() =>
   selectServices(services.value, {
     group: group.value,
@@ -290,7 +326,7 @@ function write(text: string) {
 function priceText({ price }: Service) {
   if (price.amount == null) return t(":ask_price");
   if (price.amount === 0) return t(":free");
-  return `${Number(price.amount.toFixed(2))} ${t(`:${price.currency}`)}`;
+  return String(Number(price.amount.toFixed(2)));
 }
 </script>
 
@@ -307,7 +343,11 @@ function priceText({ price }: Service) {
   }
 }
 
+.section {
+  @apply sticky top-0 z-10 flex items-center gap-2 bg-gray-800 px-2 py-1;
+}
+
 .row {
-  @apply flex gap-2 border-t border-gray-800 px-2 py-2;
+  @apply flex gap-2 border-b border-gray-800 px-2 py-2;
 }
 </style>
