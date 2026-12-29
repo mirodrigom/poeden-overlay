@@ -1,23 +1,12 @@
 <template>
   <div class="flex h-full flex-col items-center p-2">
     <div class="mb-4 flex flex-col items-center p-2">
-      <img class="h-12 w-12" src="/images/jeweler.png" />
-      <p class="text-base">Exiled Exchange 2</p>
+      <img class="h-12 w-12" src="/icon.png" />
+      <p class="text-base">PoEden Overlay</p>
       <p class="">{{ t("app.version", [version]) }}</p>
-      <div class="flex gap-2">
-        <a
-          class="border-b"
-          href="https://github.com/Kvan7/exiled-exchange-2/releases"
-          target="_blank"
-          >{{ t("app.release_notes") }}</a
-        >
-        <a
-          class="border-b"
-          href="https://github.com/Kvan7/exiled-exchange-2/issues"
-          target="_blank"
-          >{{ t("app.report_bug") }}</a
-        >
-      </div>
+      <a class="border-b" href="https://poeden.com" target="_blank"
+        >poeden.com</a
+      >
     </div>
     <div
       class="w-72 min-w-min whitespace-nowrap rounded border border-gray-600 p-2"
@@ -28,33 +17,9 @@
         {{ info.actionText }}
       </button>
     </div>
-    <div class="mt-auto py-8 text-center">
-      <p>
-        {{ t("app.contact_me") }} <br /><span
-          class="select-all font-sans text-gray-500"
-          >&lt;@340233612064718851&gt;</span
-        >
-      </p>
-      <ul class="flex gap-4">
-        <li>
-          <img class="inline rounded" src="/images/dc_reddit.png" />
-          <a
-            class="border-b"
-            href="https://old.reddit.com/r/pathofexile2"
-            target="_blank"
-            >r/pathofexile</a
-          >
-        </li>
-        <li>
-          <img class="inline rounded" src="/images/discord.png" />
-          <a
-            class="border-b"
-            href="https://discord.gg/pathofexile"
-            target="_blank"
-            >pathofexile</a
-          >
-        </li>
-      </ul>
+    <div class="mt-auto max-w-md py-8 text-center text-gray-400">
+      <p class="mb-4">{{ t("poeden.not_affiliated") }}</p>
+      <p>{{ t("poeden.based_on") }}</p>
     </div>
   </div>
 </template>
@@ -73,7 +38,7 @@ function checkForUpdates() {
 }
 
 function openDownloadPage() {
-  window.open("https://github.com/Kvan7/exiled-exchange-2/releases");
+  window.open("https://poeden.com");
 }
 
 function quitAndInstall() {

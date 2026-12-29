@@ -18,9 +18,6 @@
         <span class="text-orange-400">{{ t("Not recognized modifier") }}</span>
       </div>
     </div>
-    <div class="m-1 max-w-48 shrink-0 text-xs">
-      <reload-trade-data button-margin :item-text="itemText" />
-    </div>
   </div>
 </template>
 
@@ -29,17 +26,12 @@ import { useI18n } from "vue-i18n";
 import { ParsedItem } from "@/parser";
 import ItemModifierText from "../../ui/ItemModifierText.vue";
 import { defineComponent, PropType } from "vue";
-import ReloadTradeData from "../fallback/ReloadTradeData.vue";
 
 export default defineComponent({
-  components: { ItemModifierText, ReloadTradeData },
+  components: { ItemModifierText },
   props: {
     stat: {
       type: Object as PropType<ParsedItem["unknownModifiers"][number]>,
-      required: true,
-    },
-    itemText: {
-      type: String,
       required: true,
     },
   },

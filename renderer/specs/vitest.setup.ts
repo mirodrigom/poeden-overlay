@@ -13,6 +13,7 @@ vi.mock("@/web/Config", async () => {
         return mockConfig.widgets.find((w) => w.wmType === type)!;
       }
     }),
+    poeWebApi: () => "www.pathofexile.com",
     TipsFrequency: {
       Always: 1,
     },
@@ -91,24 +92,11 @@ export const setupFetchMock = () => {
   });
 };
 
-// Mock Host.Proxy calls
+// Mock Host calls. A test that needs PoEden sets its own answer.
 vi.mock("@/web/background/IPC", () => ({
   Host: {
-    proxy: vi.fn(async (url: string, init?: RequestInit) => {
-      if (
-        url.endsWith("api/trade2/data/stats") ||
-        url.endsWith("api/trade2/data/items")
-      ) {
-        const filePath = path.resolve(__dirname, `data/${url.slice(-5)}.json`);
-        const data = fs.readFileSync(filePath, "utf8");
-        return {
-          ok: true,
-          status: 200,
-          json: async () => JSON.parse(data),
-          text: async () => data,
-        };
-      }
-      return global.fetch(url, init);
+    poeden: vi.fn(async (url: string) => {
+      throw new Error(`Unhandled PoEden request: ${url}`);
     }),
     onEvent: vi.fn(() => new AbortController()),
     sendEvent: vi.fn(),
@@ -130,7 +118,6 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
     restoreClipboard: false,
     commands: [],
     clientLog: null,
-    gameConfig: null,
     windowTitle: "Test Window",
     logKeys: false,
     accountName: "TestAccount",

@@ -2,7 +2,6 @@ export interface HostConfig {
   shortcuts: ShortcutAction[];
   restoreClipboard: boolean;
   clientLog: string | null;
-  gameConfig: string | null;
   stashScroll: boolean;
   overlayKey: string;
   logKeys: boolean;
@@ -221,6 +220,11 @@ type IpcUserAction = Event<
     }
   | {
       action: "stash-search";
+      text: string;
+    }
+  | {
+      // Left unsent in the chat box: the player reviews it and presses Enter.
+      action: "write-whisper";
       text: string;
     }
 >;

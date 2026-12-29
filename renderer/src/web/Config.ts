@@ -78,9 +78,9 @@ export async function initConfig() {
 
     // TODO
     // dialog.showErrorBox(
-    //   'Exiled Exchange 2 - Incompatible configuration',
+    //   'PoEden Overlay - Incompatible configuration',
     //   // ----------------------
-    //   'You are trying to use an older version of Exiled Exchange 2 with a newer incompatible configuration file.\n' +
+    //   'You are trying to use an older version of PoEden Overlay with a newer incompatible configuration file.\n' +
     //   'You need to install the latest version to continue using it.'
     // )
   }
@@ -140,7 +140,6 @@ export interface Config {
     send: boolean;
   }>;
   clientLog: string | null;
-  gameConfig: string | null;
   windowTitle: string;
   logKeys: boolean;
   accountName: string;
@@ -201,7 +200,6 @@ export const defaultConfig = (): Config => ({
     },
   ],
   clientLog: null,
-  gameConfig: null,
   windowTitle: "Path of Exile 2",
   logKeys: false,
   accountName: "",
@@ -712,6 +710,14 @@ function upgradeConfig(_config: Config): Config {
     config.configVersion = 37;
   }
 
+  // Not tied to `configVersion`: that number belongs to Exiled Exchange 2.
+  if (!config.widgets.some((w) => w.wmType === "services")) {
+    config.widgets.push({
+      ...defaultConfig().widgets.find((w) => w.wmType === "services")!,
+      wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
+    });
+  }
+
   /* eslint-enable */
 
   return config as unknown as Config;
@@ -862,7 +868,6 @@ function getConfigForHost(): HostConfig {
     shortcuts: actions,
     restoreClipboard: config.restoreClipboard,
     clientLog: config.clientLog,
-    gameConfig: config.gameConfig,
     stashScroll: config.stashScroll,
     overlayKey: config.overlayKey,
     logKeys: config.logKeys,

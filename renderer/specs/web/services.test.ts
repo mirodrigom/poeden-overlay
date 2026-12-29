@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@specs/vitest.setup";
+import { Host } from "@/web/background/IPC";
+import {
+  contactSeller,
+  fetchServices,
+  groupOf,
+  priceInDivines,
+  selectServices,
+  type Service,
+} from "@/web/services/services";
+
+function service(id: string, over: Partial<Service> = {}): Service {
+  return {
+    id,
+    category: "boss-carries",
+    title: id,
+    description: "",
+    price: { amount: 1, currency: "divine" },
+    mapOwner: null,
+    seller: { region: null, vouches: 0, positive: 0, negative: 0 },
+    postedAt: 0,
+    ...over,
+  };
+}
+const poeden = vi.mocked(Host.poeden);
+const answer = (data: unknown) => new Response(JSON.stringify({ data }));
+const ids = (list: Service[]) => list.map((s) => s.id);
+const rates = { chaos: 50, exalted: 200 };
+
+beforeEach(() => {
+  poeden.mockReset();
+});
+
+describe("fetchServices", () => {
+  it("joins pages without repeating a service that moved", async () => {
+    const pages = [
+      [service("a"), service("b")],
+      [service("b"), service("c")],
+    ];
+    poeden.mockImplementation(async (url) => {
+      const page = Number(new URLSearchParams(url.split("?")[1]).get("page"));
+      return answer({ services: pages[page - 1], total: 3, totalPages: 2 });
+    });
+    const res = await fetchServices("Standard");
+    expect(ids(res.services)).toEqual(["a", "b", "c"]);
+    expect(res.total).toBe(3);
+  });
+
+  it("stops after 4 pages", async () => {
+    poeden.mockImplementation(async () =>
+      answer({ services: [], total: 5000, totalPages: 100 }),
+    );
+    await fetchServices("Standard");
+    expect(poeden).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("contactSeller", () => {
+  it("shows what PoEden says when it refuses", async () => {
+    poeden.mockResolvedValue(
+      new Response(JSON.stringify({ message: "Not available" }), {
+        status: 404,
+      }),
+    );
+    await expect(contactSeller("x")).rejects.toThrow("Not available");
+  });
+});
+
+describe("groupOf", () => {
+  it("separates ascendancies from leveling", () => {
+    const category = "leveling-mapping";
+    const title = "4th Ascendancy carry";
+    expect(groupOf(service("a", { category, title }))).toBe("ascendancy");
+    expect(groupOf(service("b", { category, title: "1-60" }))).toBe("leveling");
+  });
+});
+
+describe("priceInDivines", () => {
+  it("converts, and does not guess without a rate", () => {
+    const price = { amount: 100, currency: "chaos" } as const;
+    expect(priceInDivines(price, rates)).toBe(2);
+    expect(priceInDivines(price, {})).toBeNull();
+    expect(priceInDivines({ ...price, amount: null }, rates)).toBeNull();
+  });
+});
+
+describe("selectServices", () => {
+  const all = { group: "all", search: "", sort: "price", rates } as const;
+
+  it("compares prices across currencies, unknown ones last", () => {
+    const list = [
+      service("ask", { price: { amount: null, currency: "divine" } }),
+      service("1div"),
+      service("100ex", { price: { amount: 100, currency: "exalted" } }),
+      service("free", { price: { amount: 0, currency: "chaos" } }),
+    ];
+    expect(ids(selectServices(list, all))).toEqual([
+      "free",
+      "100ex",
+      "1div",
+      "ask",
+    ]);
+  });
+
+  it("sorts by reputation counting bad reviews", () => {
+    const seller = { region: null, vouches: 10 };
+    const list = [
+      service("mixed", { seller: { ...seller, positive: 9, negative: 8 } }),
+      service("good", { seller: { ...seller, positive: 5, negative: 0 } }),
+    ];
+    const res = selectServices(list, { ...all, sort: "reputation" });
+    expect(ids(res)).toEqual(["good", "mixed"]);
+  });
+
+  it("finds every word in the title or description", () => {
+    const list = [
+      service("a", { title: "Arbiter carry", description: "Fast, EU" }),
+      service("b", { title: "Arbiter carry", description: "US" }),
+    ];
+    const res = selectServices(list, { ...all, search: "eu arbiter" });
+    expect(ids(res)).toEqual(["a"]);
+  });
+});

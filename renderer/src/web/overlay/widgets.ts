@@ -70,6 +70,10 @@ export interface StopwatchWidget extends Widget {
   resetKey: string | null;
 }
 
+export interface ServicesWidget extends Widget {
+  anchor: Anchor;
+}
+
 export interface DelveGridWidget extends Widget {
   toggleKey: string | null;
 }

@@ -1,12 +1,10 @@
 on:
   push:
     branches:
-      - 'master'
-      - 'dev'
+      - 'main'
   pull_request:
     branches:
-    - master
-    - dev
+    - main
 
 jobs:
   lint-and-format:
@@ -37,3 +35,5 @@ jobs:
       working-directory: ./main
     - run: npm run test
       working-directory: ./renderer
+    - run: npm test
+      working-directory: ./main

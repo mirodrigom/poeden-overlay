@@ -1,8 +1,4 @@
-import {
-  ITEM_BY_REF,
-  ITEM_BY_TRANSLATED,
-  TRADE_ITEM_BY_REF,
-} from "@/assets/data";
+import { ITEM_BY_REF, ITEM_BY_TRANSLATED } from "@/assets/data";
 import { AppConfig } from "@/web/Config";
 
 export function magicBasetype(name: string) {
@@ -23,25 +19,10 @@ export function magicBasetype(name: string) {
       // BUG[UPSTREAM]: https://www.pathofexile.com/forum/view-thread/3913283
       const result =
         ITEM_BY_REF("ITEM", name) ?? ITEM_BY_TRANSLATED("ITEM", name);
-      // TRADE_ITEM_BY_REF({ name }, true);
-      if (result) {
-        return { name, found: result && result[0].craftable, tradeItem: false };
-      }
-      const tradeResult = TRADE_ITEM_BY_REF({ name }, true);
-      return {
-        name,
-        found: tradeResult && tradeResult[0].craftable,
-        tradeItem: true,
-      };
+      return { name, found: result && result[0].craftable };
     })
     .filter((res) => res.found)
-    .sort(
-      (a, b) =>
-        b.name.length -
-        a.name.length +
-        (b.tradeItem ? 0 : 100_000) -
-        (a.tradeItem ? 0 : 100_000),
-    );
+    .sort((a, b) => b.name.length - a.name.length);
 
   return result.length ? result[0].name : undefined;
 }

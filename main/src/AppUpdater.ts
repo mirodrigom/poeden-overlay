@@ -1,3 +1,6 @@
+import { existsSync } from "fs";
+import path from "path";
+import { app } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { ServerEvents } from "./server";
 import type { UpdateInfo } from "../../ipc/types";
@@ -74,6 +77,11 @@ export class AppUpdater {
   }
 
   private check = async () => {
+    // Only builds made with a `publish` target know where updates come from.
+    const hasSource =
+      app.isPackaged &&
+      existsSync(path.join(process.resourcesPath, "app-update.yml"));
+    if (!hasSource) return;
     try {
       await autoUpdater.checkForUpdates();
     } catch {

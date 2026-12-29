@@ -46,20 +46,27 @@ export default defineComponent({
     const showBrowser = inject<(url: string) => void>("builtin-browser")!;
     const { t } = useI18n();
 
+    const builtin = computed(() => {
+      if (!Host.isElectron) return false;
+      const priceCheck = AppConfig("price-check") as PriceCheckWidget;
+      return priceCheck.builtinBrowser;
+    });
+
+    function open(isExternal: boolean) {
+      const link = props.getLink();
+      if (isExternal) {
+        window.open(link);
+      } else {
+        showBrowser(link);
+      }
+    }
+
     return {
       t,
-      builtin: computed(() => {
-        if (!Host.isElectron) return false;
-        const priceCheck = AppConfig("price-check") as PriceCheckWidget;
-        return priceCheck.builtinBrowser;
-      }),
-      open(isExternal: boolean) {
-        const link = props.getLink();
-        if (isExternal) {
-          window.open(link);
-        } else {
-          showBrowser(link);
-        }
+      builtin,
+      open,
+      search: () => {
+        open(!builtin.value);
       },
     };
   },

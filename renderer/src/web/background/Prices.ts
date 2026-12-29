@@ -1,67 +1,72 @@
 import { shallowRef, watch, readonly, computed } from "vue";
 import { createGlobalState } from "@vueuse/core";
-import { Host } from "@/web/background/IPC";
+import { poeden, PoedenError, usePoedenAccount } from "./Poeden";
 import { useLeagues } from "./Leagues";
 import { AppConfig } from "../Config";
 import { PriceCheckWidget } from "../overlay/widgets";
-import { DropEntry, ITEM_BY_REF } from "@/assets/data";
+import { ITEM_BY_REF } from "@/assets/data";
 
-export type NinjaSchema = NinjaSchemaV1;
-type NinjaSchemaV1 = {
-  schemaVersion: 1;
-  map: Array<{
-    ns: "ITEM" | "GEM" | "UNIQUE";
-    cx: boolean;
-    url: string;
-    type: string;
-  }>;
-};
-
-interface NinjaDenseExchangeInfo {
-  name: string;
-  variant?: string;
-  primaryValue: number;
-  detailsId: string;
-  id: string;
-  volumePrimaryValue: number;
-  maxVolumeCurrency: string;
-  maxVolumeRate: number;
-  sparkline: {
-    totalChange: number;
-    data: Array<number | null>;
-  };
-}
-
-interface NinjaDenseStashInfo {
-  name: string;
-  variant?: string;
-  primaryValue: number;
-  detailsId: string;
-  sparkline: {
-    totalChange: number;
-    data: Array<number | null>;
-  };
-}
-
-interface NinjaXchgRates {
-  rates: Record<string, number>;
-  primary: string;
-  secondary: string;
-}
-
-type PriceDatabase = Array<{
-  // My namespace for searching
-  ns: string;
-  // If db is from the currency exchange (cx)
-  cx: boolean;
-  // base url on ninja
+interface PriceCategory {
+  /** PoEden's name for it */
+  key: string;
+  ns: "ITEM" | "GEM" | "UNIQUE";
+  /** page on poe.ninja */
   url: string;
-  // json blob data
-  lines: string;
-}>;
+}
+
+const PRICE_CATEGORIES: PriceCategory[] = [
+  // first, because it has the exchange rates
+  { key: "currency", ns: "ITEM", url: "currency" },
+  { key: "fragments", ns: "ITEM", url: "fragments" },
+  { key: "abyss", ns: "ITEM", url: "abyssal-bones" },
+  { key: "uncutGems", ns: "ITEM", url: "uncut-gems" },
+  { key: "lineageGems", ns: "GEM", url: "lineage-support-gems" },
+  { key: "essences", ns: "ITEM", url: "essences" },
+  { key: "soulCores", ns: "ITEM", url: "soul-cores" },
+  { key: "idols", ns: "ITEM", url: "idols" },
+  { key: "runes", ns: "ITEM", url: "runes" },
+  { key: "ritual", ns: "ITEM", url: "omens" },
+  { key: "expedition", ns: "ITEM", url: "expedition" },
+  { key: "delirium", ns: "ITEM", url: "distilled-emotions" },
+  { key: "breach", ns: "ITEM", url: "breach-catalyst" },
+  { key: "verisium", ns: "ITEM", url: "verisium" },
+  { key: "uniqueWeapons", ns: "UNIQUE", url: "unique-weapons" },
+  { key: "uniqueArmours", ns: "UNIQUE", url: "unique-armours" },
+  { key: "uniqueAccessories", ns: "UNIQUE", url: "unique-accessories" },
+  { key: "uniqueFlasks", ns: "UNIQUE", url: "unique-flasks" },
+  { key: "uniqueCharms", ns: "UNIQUE", url: "unique-charms" },
+  { key: "uniqueJewels", ns: "UNIQUE", url: "unique-jewels" },
+  { key: "uniqueRelics", ns: "UNIQUE", url: "unique-relics" },
+  { key: "uniqueTablets", ns: "UNIQUE", url: "unique-tablets" },
+  { key: "precursorTablets", ns: "ITEM", url: "precursor-tablets" },
+];
+
+export interface PoedenPrice {
+  name: string;
+  variant: string | null;
+  baseType: string | null;
+  corrupted: boolean;
+  chaosValue: number;
+  exaltedValue: number | null;
+  divineValue: number | null;
+  change7d: number;
+  detailsId: string;
+}
+
+interface PriceEntry {
+  name: string;
+  /** in divines */
+  primaryValue: number;
+  /** % over the last 7 days */
+  change7d: number;
+  detailsId: string;
+  url: string;
+}
 const RETRY_INTERVAL_MS = 4 * 60 * 1000;
 const UPDATE_INTERVAL_MS = 31 * 60 * 1000;
 const INTEREST_SPAN_MS = 20 * 60 * 1000;
+// PoEden allows 60 requests a minute, and a full load takes one per category.
+const PARALLEL_REQUESTS = 4;
 
 interface DbQuery {
   ns: string;
@@ -112,8 +117,7 @@ export const DivCurrency: CoreCurrency = {
 export const usePoeninja = createGlobalState(() => {
   const leagues = useLeagues();
 
-  // TODO: move out of here
-  const ITEM_DROP = shallowRef<DropEntry[]>([]);
+  const account = usePoedenAccount();
 
   const availableCoreCurrencies = shallowRef<CoreCurrency[]>([]);
   const selectedCoreCurrencyId = computed<"exalted" | "chaos">({
@@ -147,8 +151,12 @@ export const usePoeninja = createGlobalState(() => {
     undefined,
   );
 
+  /** Units of each currency in one divine */
+  const divineRates = shallowRef<{ chaos?: number; exalted?: number }>({});
+
   const isLoading = shallowRef(false);
-  let PRICES_DB: PriceDatabase = [];
+  // replaced as a whole on every load, so views refresh when prices arrive
+  const PRICES_DB = shallowRef(new Map<string, PriceEntry>());
   let lastUpdateTime = 0;
   let downloadController: AbortController | undefined;
   let lastInterestTime = 0;
@@ -157,6 +165,7 @@ export const usePoeninja = createGlobalState(() => {
 
   async function load(force: boolean = false) {
     const league = leagues.selected.value;
+    if (!account.connected.value) return;
     if (!league || !league.isPopular || league.realm !== "pc-ggg") return;
     if (
       !force &&
@@ -165,16 +174,9 @@ export const usePoeninja = createGlobalState(() => {
     )
       return;
     if (downloadController) downloadController.abort();
+    const controller = (downloadController = new AbortController());
     try {
       isLoading.value = true;
-      downloadController = new AbortController();
-
-      ITEM_DROP.value = JSON.parse(
-        await Host.proxy("api.exiledexchange2.dev/proxy/data/item-drop.json", {
-          signal: downloadController.signal,
-        }).then((r) => r.text()),
-      );
-
       availableCoreCurrencies.value = getAvailableCoreCurrencies().map(
         (currency) => ({
           ...currency,
@@ -188,40 +190,27 @@ export const usePoeninja = createGlobalState(() => {
         selectedCoreCurrencyId.value = "exalted";
       }
 
-      const ninjaSchema: NinjaSchema = JSON.parse(
-        await Host.proxy(
-          "api.exiledexchange2.dev/proxy/data/namespaceMap.json",
-          {
-            signal: downloadController.signal,
-          },
-        ).then((r) => r.text()),
-      );
-      const response = await Host.proxy(
-        `api.exiledexchange2.dev/proxy/${selectedLeagueToUrl(true)}/overviewData.json`,
-        {
-          signal: downloadController.signal,
-        },
-      );
-      const jsonBlob = await response.text();
+      const prices = await loadAllPrices(league.id, controller.signal);
+      const divine = prices
+        .get("currency")
+        ?.find((price) => price.name === "Divine Orb");
 
-      const ninjaXchg = parseXchg(jsonBlob);
-
-      PRICES_DB = splitJsonBlob(jsonBlob, ninjaSchema);
+      PRICES_DB.value = indexPrices(prices, selectedLeagueToUrl());
 
       // TODO: update to search for requested currency instead of divine
-      const divineRates = ninjaXchg.rates;
+      const rates = divine && {
+        exalted: divine.exaltedValue ?? 0,
+        chaos: divine.chaosValue,
+      };
+      divineRates.value = rates ?? {};
       const preferred = selectedCoreCurrency.value;
 
-      if (divineRates && Object.values(divineRates).some((v) => v >= 10)) {
-        if (
-          preferred &&
-          preferred.id !== "div" &&
-          divineRates[preferred.id] >= 5
-        ) {
-          xchgRate.value = divineRates[preferred.id];
+      if (rates && Object.values(rates).some((v) => v >= 10)) {
+        if (preferred && preferred.id !== "div" && rates[preferred.id] >= 5) {
+          xchgRate.value = rates[preferred.id];
           xchgRateCurrency.value = preferred.id;
         } else {
-          xchgRate.value = divineRates.exalted;
+          xchgRate.value = rates.exalted;
           xchgRateCurrency.value = "exalted";
         }
       }
@@ -231,9 +220,9 @@ export const usePoeninja = createGlobalState(() => {
 
       lastUpdateTime = Date.now();
     } catch (e) {
-      console.warn(e);
+      if (!controller.signal.aborted) console.warn(e);
     } finally {
-      isLoading.value = false;
+      if (downloadController === controller) isLoading.value = false;
     }
   }
 
@@ -242,7 +231,7 @@ export const usePoeninja = createGlobalState(() => {
     load();
   }
 
-  function selectedLeagueToUrl(proxy: boolean): string {
+  function selectedLeagueToUrl(): string {
     const league = leagues.selectedId.value!;
     switch (league) {
       case "Standard":
@@ -250,10 +239,6 @@ export const usePoeninja = createGlobalState(() => {
       case "Hardcore":
         return "hardcore";
     }
-    if (proxy) {
-      return league;
-    }
-
     const ninjaLeague = league.toLowerCase().replaceAll(" ", "");
     if (ninjaLeague.startsWith("hc")) {
       return ninjaLeague.slice(2) + "hc";
@@ -262,32 +247,7 @@ export const usePoeninja = createGlobalState(() => {
   }
 
   function findPriceByQuery(query: DbQuery) {
-    // NOTE: order of keys is important
-    const searchString = JSON.stringify({
-      name: query.name,
-      variant: query.variant,
-      primaryValue: 0,
-    }).replace(":0}", ":");
-    const endSearchString = "}}";
-
-    for (const { ns, cx, url, lines } of PRICES_DB) {
-      if (ns !== query.ns) continue;
-
-      const startPos = lines.indexOf(searchString);
-      if (startPos === -1) continue;
-      const endPos = lines.indexOf(endSearchString, startPos);
-
-      const info: NinjaDenseExchangeInfo | NinjaDenseStashInfo = JSON.parse(
-        lines.slice(startPos, endPos + endSearchString.length),
-      );
-
-      return {
-        ...info,
-        cx,
-        url: `https://poe.ninja/poe2/economy/${selectedLeagueToUrl(false)}/${url}/${info.detailsId}`,
-      };
-    }
-    return null;
+    return PRICES_DB.value.get(priceKey(query.ns, query.name, query.variant));
   }
 
   /**
@@ -437,9 +397,21 @@ export const usePoeninja = createGlobalState(() => {
     load();
   }, RETRY_INTERVAL_MS);
 
+  watch(account.connected, (isConnected) => {
+    if (isConnected) {
+      load(true);
+    } else {
+      downloadController?.abort();
+      xchgRate.value = undefined;
+      PRICES_DB.value = new Map();
+      divineRates.value = {};
+    }
+  });
+
   watch(leagues.selectedId, () => {
     xchgRate.value = undefined;
-    PRICES_DB = [];
+    PRICES_DB.value = new Map();
+    divineRates.value = {};
     load(true);
   });
 
@@ -447,20 +419,21 @@ export const usePoeninja = createGlobalState(() => {
     if (curr === prev) return;
     xchgRateCurrency.value = curr ?? "exalted";
     xchgRate.value = undefined;
-    PRICES_DB = [];
+    PRICES_DB.value = new Map();
+    divineRates.value = {};
     load(true);
   });
 
   return {
+    divineRates: readonly(divineRates),
     xchgRate: readonly(xchgRate),
     xchgRateCurrency: readonly(selectedCoreCurrency),
     findPriceByQuery,
     autoCurrency,
     queuePricesFetch,
     cachedCurrencyByQuery,
-    initialLoading: () => isLoading.value && !PRICES_DB.length,
+    initialLoading: () => isLoading.value && !PRICES_DB.value.size,
     availableCoreCurrencies: readonly(availableCoreCurrencies),
-    ITEM_DROP,
     // math
     addPrice,
     subtractPrice,
@@ -468,57 +441,82 @@ export const usePoeninja = createGlobalState(() => {
   };
 });
 
-function parseXchg(jsonBlob: string): NinjaXchgRates {
-  const RATES = '{"rates":';
-  const END_RATES = '"}';
-  const startPos = jsonBlob.indexOf(RATES);
-  const endPos = jsonBlob.indexOf(END_RATES, startPos) + END_RATES.length;
-  return JSON.parse(jsonBlob.slice(startPos, endPos));
+function priceKey(ns: string, name: string, variant?: string) {
+  return JSON.stringify([ns, name, variant ?? null]);
 }
 
-function splitJsonBlob(jsonBlob: string, schema: NinjaSchema): PriceDatabase {
-  const NINJA_OVERVIEW = '{"type":"';
-  if (schema.schemaVersion !== 1) {
-    console.warn("Unsupported ninja schema version", schema.schemaVersion);
-    return [];
+async function loadAllPrices(league: string, signal: AbortSignal) {
+  const out = new Map<string, PoedenPrice[]>();
+  const queue = [...PRICE_CATEGORIES];
+  let failure: unknown;
+
+  async function worker() {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      try {
+        const { prices } = await poeden<{ prices: PoedenPrice[] }>(
+          "prices",
+          { realm: "poe2", league, category: next.key, limit: 1000 },
+          { signal },
+        );
+        out.set(next.key, prices);
+      } catch (e) {
+        failure = e;
+        // The rest would fail the same way. Anything else is one category.
+        const isFatal =
+          signal.aborted ||
+          (e instanceof PoedenError && [401, 403, 429].includes(e.status));
+        if (isFatal) queue.length = 0;
+      }
+    }
   }
-  const NAMESPACE_MAP: Array<{
-    ns: string;
-    cx: boolean;
-    url: string;
-    type: string;
-  }> = schema.map;
+  await Promise.all(Array.from({ length: PARALLEL_REQUESTS }, worker));
 
-  const database: PriceDatabase = [];
-  let startPos = jsonBlob.indexOf(NINJA_OVERVIEW);
-  if (startPos === -1) return [];
+  // Without currency there are no exchange rates to show the others with.
+  if (signal.aborted || !out.has("currency")) throw failure;
+  return out;
+}
 
-  while (true) {
-    const endPos = jsonBlob.indexOf(NINJA_OVERVIEW, startPos + 1);
+/** Index by the same keys that `getDetailsId` makes from an item. */
+export function indexPrices(
+  prices: Map<string, PoedenPrice[]>,
+  leagueUrl: string,
+): Map<string, PriceEntry> {
+  const index = new Map<string, PriceEntry>();
 
-    const type = jsonBlob.slice(
-      startPos + NINJA_OVERVIEW.length,
-      jsonBlob.indexOf('"', startPos + NINJA_OVERVIEW.length),
-    );
-    const lines = jsonBlob.slice(
-      startPos,
-      endPos === -1 ? jsonBlob.length : endPos,
-    );
+  for (const { key, ns, url } of PRICE_CATEGORIES) {
+    // Same item listed more than once: prefer the plain one, then the cheapest.
+    const rows = (prices.get(key) ?? [])
+      .filter((row) => row.divineValue != null && row.divineValue > 0)
+      .sort(
+        (a, b) =>
+          Number(a.corrupted) - Number(b.corrupted) ||
+          Number(a.variant != null) - Number(b.variant != null) ||
+          a.divineValue! - b.divineValue!,
+      );
+    for (const row of rows) {
+      let variant = row.variant ?? undefined;
+      if (key === "uniqueFlasks") {
+        variant = undefined;
+      } else if (key === "uniqueRelics") {
+        variant = "Relic";
+      } else if (ns === "UNIQUE") {
+        variant = row.baseType ?? undefined;
+      } else if (key === "precursorTablets") {
+        variant ??= "Normal";
+      }
 
-    const isSupported = NAMESPACE_MAP.find((entry) => entry.type === type);
-    if (isSupported) {
-      database.push({
-        ns: isSupported.ns,
-        cx: isSupported.cx,
-        url: isSupported.url,
-        lines,
+      const id = priceKey(ns, row.name, variant);
+      if (index.has(id)) continue;
+      index.set(id, {
+        name: row.name,
+        primaryValue: row.divineValue!,
+        change7d: row.change7d,
+        detailsId: row.detailsId,
+        url: `https://poe.ninja/poe2/economy/${leagueUrl}/${url}/${row.detailsId}`,
       });
     }
-
-    if (endPos === -1) break;
-    startPos = endPos;
   }
-  return database;
+  return index;
 }
 
 export function displayRounding(
@@ -565,10 +563,3 @@ export function displayRounding(
   }
   return Math.round(value).toString();
 }
-
-// Disable since this is export for tests
-// eslint-disable-next-line @typescript-eslint/naming-convention
-export const __testExports = {
-  parseXchg,
-  splitJsonBlob,
-};

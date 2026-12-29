@@ -12,6 +12,7 @@ import WidgetSettings from "../settings/SettingsWindow.vue";
 import WidgetXpTracker from "../leveling/WidgetXpTracker.vue";
 import WidgetNotepad from "../notepad/WidgetNotepad.vue";
 import WidgetLibrary from "../library/WidgetLibrary.vue";
+import WidgetServices from "../services/WidgetServices.vue";
 
 type WidgetComponent = Component & { widget: WidgetSpec };
 
@@ -27,6 +28,7 @@ export const registry = {
 registry.widgets.push(WidgetMenu as unknown as WidgetComponent);
 registry.widgets.push(WidgetSettings as unknown as WidgetComponent);
 // Extra
+registry.widgets.push(WidgetServices as unknown as WidgetComponent);
 registry.widgets.push(WidgetItemSearch as unknown as WidgetComponent);
 registry.widgets.push(WidgetXpTracker as unknown as WidgetComponent);
 registry.widgets.push(WidgetTimer as unknown as WidgetComponent);

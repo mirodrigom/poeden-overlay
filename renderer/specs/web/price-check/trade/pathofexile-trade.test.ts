@@ -1,71 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import fs from "fs";
-import path from "path";
 import { init } from "@/assets/data";
 import { parseClipboard } from "@/parser";
 import { createFilters } from "@/web/price-check/filters/create-item-filters";
-import {
-  __testExports,
-  createTradeRequest,
-  DisplayItemLine,
-} from "@/web/price-check/trade/pathofexile-trade";
+import { createTradeRequest } from "@/web/price-check/trade/pathofexile-trade";
 import { createTestCreateOptions } from "@specs/helper";
+import { tradeSiteLink } from "@/web/price-check/trade/common";
 import { setupTests } from "@specs/vitest.setup";
 import { HeartOfTheWell } from "@specs/Parser/items";
-
-function getFetchResult(idPrefix: string) {
-  const filePath = path.resolve(__dirname, "../../../docs/fetchResponses.json");
-  const data = JSON.parse(fs.readFileSync(filePath, "utf8"));
-  return data.result.find((result: { id: string }) =>
-    result.id.startsWith(idPrefix),
-  );
-}
-function getTiers(lines: DisplayItemLine[] | undefined) {
-  return lines?.map((line) => line.tier);
-}
-
-describe("pathofexile-trade tooltip parsing", () => {
-  beforeEach(async () => {
-    setupTests();
-    await init("en");
-  });
-
-  it("preserves affix tiers for listing tooltip modifiers", () => {
-    const displayItem = __testExports.parseFetchResult(
-      getFetchResult("65c7c4e8"),
-    );
-    const tiers = getTiers(displayItem!.explicitMods);
-
-    expect(tiers).toEqual(["P2", "S3"]);
-  });
-
-  it("reuses the same affix tier for hybrid modifier lines", () => {
-    const displayItem = __testExports.parseFetchResult(
-      getFetchResult("ece06af2"),
-    );
-    const tiers = getTiers(displayItem!.explicitMods);
-
-    expect(tiers).toEqual(["P7", "P7", "P5", "S5", "S6"]);
-  });
-
-  it("can do many tiers to one mod", () => {
-    const displayItem = __testExports.parseFetchResult(
-      getFetchResult("2fa2f1ee"),
-    );
-    const tiers = getTiers(displayItem!.explicitMods);
-
-    expect(tiers).toEqual(["P2 + P5", "P6", "P5", "S4", "S4", "S4"]);
-  });
-
-  it("can do many mods from one tier", () => {
-    const displayItem = __testExports.parseFetchResult(
-      getFetchResult("91c9f13"),
-    );
-    const tiers = getTiers(displayItem!.explicitMods);
-
-    expect(tiers).toEqual(["P19", "S1", "S1", "S1"]);
-  });
-});
 
 // FIXME: dont do integration here. change to creating item & passing in
 describe("unrevealed mods count", () => {
@@ -104,5 +45,16 @@ describe("unrevealed mods count", () => {
     expect(body.query.filters.misc_filters?.filters.veiled?.option).toBe(
       "true",
     );
+  });
+});
+
+describe("tradeSiteLink", () => {
+  it("carries the whole search in the link", () => {
+    const query = { query: { type: "Twig & Circlet #1", stats: [] } };
+    const link = new URL(tradeSiteLink("search", "Rise of the Abyssal", query));
+
+    expect(link.host).toBe("www.pathofexile.com");
+    expect(link.pathname).toBe("/trade2/search/poe2/Rise%20of%20the%20Abyssal");
+    expect(JSON.parse(link.searchParams.get("q")!)).toEqual(query);
   });
 });

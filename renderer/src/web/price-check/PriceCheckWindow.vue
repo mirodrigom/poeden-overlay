@@ -63,11 +63,6 @@
         <template v-if="item?.isErr()">
           <ui-error-box class="m-4">
             <template #name>{{ t(item.error.name) }}</template>
-            <template #actions
-              ><reload-trade-data
-                :item-text="item.error.rawText"
-                :pos="checkPosition"
-            /></template>
             <p>
               {{
                 item.error.format
@@ -121,7 +116,6 @@
           :item="item.value"
           :click-position="clickPosition"
         />
-        <rate-limiter-state class="pointer-events-auto" />
       </div>
     </div>
   </div>
@@ -151,7 +145,6 @@ import { useLeagues } from "@/web/background/Leagues";
 import { AppConfig } from "@/web/Config";
 import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from "@/parser";
 import RelatedItems from "./related-items/RelatedItems.vue";
-import RateLimiterState from "./trade/RateLimiterState.vue";
 import UnidentifiedResolver from "./unidentified-resolver/UnidentifiedResolver.vue";
 import CheckPositionCircle from "./CheckPositionCircle.vue";
 import AppTitleBar from "@/web/ui/AppTitlebar.vue";
@@ -162,7 +155,6 @@ import {
   WidgetSpec,
 } from "../overlay/interfaces";
 import { loadUltraLateItems } from "@/assets/data";
-import ReloadTradeData from "./fallback/ReloadTradeData.vue";
 
 type ParseError = {
   name: string;
@@ -217,12 +209,10 @@ export default defineComponent({
     UnidentifiedResolver,
     BackgroundInfo,
     RelatedItems,
-    RateLimiterState,
     CheckPositionCircle,
     ItemQuickPrice,
     UiErrorBox,
     UiPopover,
-    ReloadTradeData,
   },
   props: {
     config: {
@@ -354,9 +344,7 @@ export default defineComponent({
     );
 
     const leagues = useLeagues();
-    const title = computed(
-      () => leagues.selectedId.value || "Exiled Exchange 2",
-    );
+    const title = computed(() => leagues.selectedId.value || "PoEden Overlay");
     const stableOrbCost = computed(() =>
       xchgRate.value ? Math.round(xchgRate.value) : null,
     );

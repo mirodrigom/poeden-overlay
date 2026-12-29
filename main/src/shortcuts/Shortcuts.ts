@@ -1,11 +1,8 @@
 import { screen, globalShortcut } from "electron";
 import { uIOhook, UiohookKey, UiohookWheelEvent } from "uiohook-napi";
-import {
-  isModKey,
-  KeyToElectron,
-  mergeTwoHotkeys,
-} from "../../../ipc/KeyToCode";
+import { isModKey, KeyToElectron } from "../../../ipc/KeyToCode";
 import { typeInChat, stashSearch } from "./text-box";
+import { isSingleWhisper } from "../rules";
 import { WidgetAreaTracker } from "../windowing/WidgetAreaTracker";
 import { HostClipboard } from "./HostClipboard";
 import { OcrWorker } from "../vision/link-main";
@@ -13,10 +10,11 @@ import type { ShortcutAction } from "../../../ipc/types";
 import type { Logger } from "../RemoteLogger";
 import type { OverlayWindow } from "../windowing/OverlayWindow";
 import type { GameWindow } from "../windowing/GameWindow";
-import type { GameConfig } from "../host-files/GameConfig";
 import type { ServerEvents } from "../server";
 
 type UiohookKeyT = keyof typeof UiohookKey;
+
+const COPY_RETRY_DELAY = 220;
 const UiohookToName = Object.fromEntries(
   Object.entries(UiohookKey).map(([k, v]) => [v, k]),
 );
@@ -32,7 +30,6 @@ export class Shortcuts {
     logger: Logger,
     overlay: OverlayWindow,
     poeWindow: GameWindow,
-    gameConfig: GameConfig,
     server: ServerEvents,
   ) {
     const ocrWorker = await OcrWorker.create();
@@ -40,7 +37,6 @@ export class Shortcuts {
       logger,
       overlay,
       poeWindow,
-      gameConfig,
       server,
       ocrWorker,
     );
@@ -51,7 +47,6 @@ export class Shortcuts {
     private logger: Logger,
     private overlay: OverlayWindow,
     private poeWindow: GameWindow,
-    private gameConfig: GameConfig,
     private server: ServerEvents,
     private ocrWorker: OcrWorker,
   ) {
@@ -73,6 +68,9 @@ export class Shortcuts {
     this.server.onEventAnyClient("CLIENT->MAIN::user-action", (e) => {
       if (e.action === "stash-search") {
         stashSearch(e.text, this.clipboard, this.overlay);
+      } else if (e.action === "write-whisper" && isSingleWhisper(e.text)) {
+        this.overlay.assertGameActive();
+        typeInChat(e.text, false, this.clipboard);
       }
     });
 
@@ -228,8 +226,16 @@ export class Shortcuts {
               entry.keepModKeys
                 ? entry.shortcut.split(" + ").filter((key) => isModKey(key))
                 : undefined,
-              this.gameConfig.showModsKey,
             );
+            if (process.platform === "linux") {
+              // On KDE Wayland the simulated "C" is lost while the hotkey is
+              // still down, and may not combine with the "Ctrl" being held.
+              setTimeout(() => {
+                if (this.clipboard.isPolling && this.poeWindow.isActive) {
+                  pressKeysToCopyItemText();
+                }
+              }, COPY_RETRY_DELAY);
+            }
           } else if (
             entry.action.type === "ocr-text" &&
             entry.action.target === "heist-gems"
@@ -278,14 +284,8 @@ export class Shortcuts {
   }
 }
 
-function pressKeysToCopyItemText(
-  pressedModKeys: string[] = [],
-  showModsKey: string,
-) {
-  showModsKey = "Ctrl";
-
-  let keys = mergeTwoHotkeys("Ctrl + C", showModsKey).split(" + ");
-  keys = keys.filter((key) => key !== "C");
+function pressKeysToCopyItemText(pressedModKeys: string[] = []) {
+  let keys = ["Ctrl"];
   if (process.platform !== "darwin") {
     // On non-Mac platforms, don't toggle keys that are already being pressed.
     //

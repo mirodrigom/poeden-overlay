@@ -75,6 +75,7 @@ import LoadingAnimation from "./LoadingAnimation.vue";
 // ---
 import { usePoeninja } from "@/web/background/Prices";
 import { useLeagues } from "@/web/background/Leagues";
+import { usePoedenAccount } from "@/web/background/Poeden";
 import { useClientLog } from "@/web/client-log/client-log";
 import DevWidget from "./DevWidget.vue";
 
@@ -87,7 +88,13 @@ export default defineComponent({
   },
   setup() {
     usePoeninja();
-    useLeagues().load();
+    const account = usePoedenAccount();
+    account.load().catch((e) => {
+      console.warn(e);
+    });
+    watch(account.connected, () => {
+      useLeagues().load();
+    });
     const { handleLine } = useClientLog();
 
     const active = shallowRef(!Host.isElectron);

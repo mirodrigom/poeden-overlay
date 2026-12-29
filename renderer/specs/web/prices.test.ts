@@ -1,47 +1,73 @@
-import { __testExports, NinjaSchema } from "@/web/background/Prices";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { setupTests } from "@specs/vitest.setup";
-import { init } from "@/assets/data";
+import { describe, expect, it } from "vitest";
+import "@specs/vitest.setup";
+import { indexPrices, type PoedenPrice } from "@/web/background/Prices";
 
-describe("useTradeApi", () => {
-  beforeEach(async () => {
-    setupTests();
-    await init("en");
-    vi.clearAllMocks();
+function row(name: string, over: Partial<PoedenPrice> = {}): PoedenPrice {
+  return {
+    name,
+    variant: null,
+    baseType: null,
+    corrupted: false,
+    chaosValue: 1,
+    exaltedValue: 1,
+    divineValue: 1,
+    change7d: 0,
+    detailsId: name.toLowerCase().replaceAll(" ", "-"),
+    ...over,
+  };
+}
+const key = (ns: string, name: string, variant: string | null = null) =>
+  JSON.stringify([ns, name, variant]);
+
+describe("indexPrices", () => {
+  it("indexes currency by name, with its poe.ninja page", () => {
+    const index = indexPrices(
+      new Map([["currency", [row("Exalted Orb", { divineValue: 0.004 })]]]),
+      "standard",
+    );
+    expect(index.get(key("ITEM", "Exalted Orb"))).toMatchObject({
+      primaryValue: 0.004,
+      url: "https://poe.ninja/poe2/economy/standard/currency/exalted-orb",
+    });
   });
 
-  it("parseXchg", () => {
-    const blob =
-      '{"core":{"rates":{"exalted":2312,"chaos":76.2},"primary":"divine","secondary":"chaos"},"itemOverviews":[{"type":"Currency","lines":[{"name":"Orb of Alchemy","detailsId":"orb-of-alchemy","id":"alch","primaryValue":0.00003575,"volumePrimaryValue":0.4008,"maxVolumeCurrency":"exalted",';
-    const expected = {
-      rates: {
-        exalted: 2312,
-        chaos: 76.2,
-      },
-      primary: "divine",
-      secondary: "chaos",
-    };
-    const result = __testExports.parseXchg(blob);
-
-    expect(result).toEqual(expected);
+  it("indexes uniques by base type", () => {
+    const index = indexPrices(
+      new Map([["uniqueArmours", [row("Foo", { baseType: "Bar Vest" })]]]),
+      "standard",
+    );
+    expect(index.has(key("UNIQUE", "Foo", "Bar Vest"))).toBe(true);
+    expect(index.has(key("UNIQUE", "Foo"))).toBe(false);
   });
 
-  it("splitJsonBlob", () => {
-    const blobSchema: NinjaSchema = {
-      schemaVersion: 1,
-      map: [
-        {
-          ns: "ITEM",
-          cx: true,
-          url: "my-url",
-          type: "Currency",
-        },
-      ],
-    };
-    const blob =
-      'chaos"},"itemOverviews":[{"type":"Currency","lines":[{"name":"Orb of Alchemy","detailsId":"orb-of-alchemy","id":"alch","primaryValue":0.00003575,"volumePrimaryValue":0.4008,"maxVolumeCurrency":"exalted","maxVolumeRate":12.05,"sparkline":{"totalChange":-40.89,"data":[-9.56,-69.14,-70.07,-20.05,-14.13,18.75,-40.89]}},{"name":"Exalted Orb","detailsId":"exalted-orb","id":"exalted","primaryValue":0.0004308,"volumePrimaryValue":449.7,"maxVolumeCurrency":"divine","maxVolumeRate":2321,"sparkline":{"totalChange":-20.32,"data":[-5.22,-15.82,-13.6,-15.2,-15.99,-21.78,-20.32]}}]}]';
+  it("prefers the item that is not corrupted, then the cheapest", () => {
+    const base = { baseType: "Ring" };
+    const index = indexPrices(
+      new Map([
+        [
+          "uniqueAccessories",
+          [
+            row("Foo", { ...base, divineValue: 1, corrupted: true }),
+            row("Foo", { ...base, divineValue: 9 }),
+            row("Foo", { ...base, divineValue: 5 }),
+          ],
+        ],
+      ]),
+      "standard",
+    );
+    expect(index.get(key("UNIQUE", "Foo", "Ring"))!.primaryValue).toBe(5);
+  });
 
-    const result = __testExports.splitJsonBlob(blob, blobSchema);
-    expect(result).toHaveLength(1);
+  it("leaves out items without a price", () => {
+    const index = indexPrices(
+      new Map([
+        [
+          "runes",
+          [row("A", { divineValue: null }), row("B", { divineValue: 0 })],
+        ],
+      ]),
+      "standard",
+    );
+    expect(index.size).toBe(0);
   });
 });

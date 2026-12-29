@@ -54,14 +54,6 @@
         placeholder="...?/Grinding Gear Games/Path of Exile 2/logs/Client.txt"
       />
     </div>
-    <div class="mb-4">
-      <div class="mb-1 flex-1">{{ t(":poe_cfg_file") }}</div>
-      <input
-        v-model.trim="gameConfig"
-        class="block w-full rounded bg-gray-900 px-1 font-sans"
-        placeholder="...?/My Games/Path of Exile 2/poe2_production_Config.ini"
-      />
-    </div>
     <hr class="mx-8 mb-4 border-gray-700" />
     <div class="mb-2">
       <div class="mb-1">{{ t(":overlay_bg") }}</div>
@@ -185,7 +177,6 @@ export default defineComponent({
         "overlayBackground",
       ),
       clientLog: configModelValue(() => props.config, "clientLog"),
-      gameConfig: configModelValue(() => props.config, "gameConfig"),
       language: computed<typeof props.config.language>({
         get() {
           return props.config.language;

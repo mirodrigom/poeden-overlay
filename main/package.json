@@ -1,6 +1,6 @@
 {
-  "name": "exiled-exchange-2",
-  "version": "1.0.104",
+  "name": "poeden-overlay",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "node build/script.mjs",
@@ -10,14 +10,11 @@
     "lint": "eslint src",
     "fix": "eslint src --fix",
     "check-types": "tsc --noemit",
-    "format": "prettier . --write "
+    "format": "prettier . --write ",
+    "test": "node --test specs/*.test.mjs"
   },
   "author": {
-    "name": "Garrett Parker"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Kvan7/exiled-exchange-2.git"
+    "name": "PoEden"
   },
   "main": "dist/main.js",
   "dependencies": {
@@ -25,7 +22,6 @@
     "uiohook-napi": "1.5.x"
   },
   "devDependencies": {
-    "@types/ini": "^4.1.0",
     "@types/node": "22.x.x",
     "@types/ws": "^8.5.3",
     "@wokwi/bmp-ts": "^3.0.0",
@@ -35,7 +31,6 @@
     "electron-devtools-installer": "^4.0.0",
     "electron-updater": "^6.8.3",
     "esbuild": "^0.28.0",
-    "ini": "^6.0.0",
     "eslint-config-prettier": "^9.1.0",
     "patch-package": "^8.0.1",
     "prettier": "3.4.2",
@@ -60,5 +55,8 @@
     "uiohook-napi@1.5.4": true,
     "electron-overlay-window@5.0.1": true,
     "electron@40.10.6": true
-  }
+  },
+  "homepage": "https://poeden.com",
+  "license": "MIT",
+  "description": "Price check and services overlay for Path of Exile 2"
 }

@@ -6,7 +6,6 @@ import {
   STAT_BY_MATCH_STR,
   BaseType,
   ITEM_BY_TRANSLATED,
-  TRADE_ITEM_BY_REF,
   AUGMENT_DATA_BY_TRADE_ID,
   CATALYST_TYPES,
   CATALYST_TO_TAG,
@@ -336,16 +335,11 @@ function findInDatabase(item: ParserState) {
     }
   }
   if (!info?.length) {
-    // First attempt to find item in trade items data
-    info = TRADE_ITEM_BY_REF({
-      name: item.name,
-      category: item.category,
-      rarity: item.rarity,
-      baseType: item.baseType,
-    });
-    if (!info?.length) {
+    const fromText = infoFromItemText(item);
+    if (!fromText) {
       return err("item.unknown");
     }
+    info = [fromText];
   }
 
   if (info[0].unique) {
@@ -378,6 +372,47 @@ function findInDatabase(item: ParserState) {
       )![0].craftable!.category;
     }
   }
+}
+
+/**
+ * For items newer than the bundled data. Their own text has the exact name
+ * that the trade site uses, as long as the game is in English.
+ */
+function infoFromItemText(item: ParserState): BaseType | undefined {
+  if (AppConfig().language !== "en") return;
+  const base = { icon: "%NOT_FOUND%", tags: [] };
+
+  if (item.category && GEM.has(item.category)) {
+    return {
+      ...base,
+      name: item.name,
+      refName: item.name,
+      namespace: "GEM",
+      gem: {},
+    };
+  }
+  if (item.rarity === ItemRarity.Unique && !item.isUnidentified) {
+    // The category comes from the base, so that one has to be known.
+    if (!item.baseType || !ITEM_BY_REF("ITEM", item.baseType)) return;
+    return {
+      ...base,
+      name: item.name,
+      refName: item.name,
+      namespace: "UNIQUE",
+      unique: { base: item.baseType },
+    };
+  }
+  // The name of magic items has their affixes mixed in.
+  const name =
+    item.category === ItemCategory.Currency ? item.name : item.baseType;
+  if (!name) return;
+  return {
+    ...base,
+    name,
+    refName: name,
+    namespace: "ITEM",
+    craftable: { category: item.category ?? ItemCategory.Unknown },
+  };
 }
 
 function parseMap(section: string[], item: ParsedItem) {

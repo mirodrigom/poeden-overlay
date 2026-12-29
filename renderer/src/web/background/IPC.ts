@@ -81,9 +81,10 @@ class HostTransport {
     return body.name;
   }
 
-  proxy: (typeof window)["fetch"] = async (url, init) => {
-    return await window.fetch(`/proxy/${url as string}`, init);
-  };
+  /** `path` is `key` or `api/<route>`; see main/src/poeden.ts */
+  async poeden(path: string, init?: RequestInit): Promise<Response> {
+    return await window.fetch(`/poeden/${path}`, init);
+  }
 
   get isElectron() {
     return navigator.userAgent.includes("Electron");

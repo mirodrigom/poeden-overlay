@@ -10,6 +10,7 @@ import { ConfigStore } from "./host-files/ConfigStore";
 import { addFileUploadRoutes } from "./host-files/file-uploads";
 import type { AppUpdater } from "./AppUpdater";
 import type { Logger } from "./RemoteLogger";
+import { isTrusted } from "./poeden";
 
 export const server = createServer();
 const websocketServer = new WebSocketServer({ noServer: true });
@@ -22,7 +23,7 @@ if (!process.env.VITE_DEV_SERVER_URL) {
     if (
       req.url?.startsWith("/config") ||
       req.url?.startsWith("/uploads") ||
-      req.url?.startsWith("/proxy")
+      req.url?.startsWith("/poeden/")
     )
       return;
 
@@ -79,7 +80,8 @@ export const eventPipe = {
 };
 
 server.on("upgrade", (req, socket, head) => {
-  if (req.url !== "/events") {
+  // This socket can type in the game chat: other web pages must not reach it.
+  if (req.url !== "/events" || !isTrusted(req)) {
     return req.destroy();
   }
   websocketServer.handleUpgrade(req, socket, head, (ws) => {
