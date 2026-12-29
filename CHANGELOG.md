@@ -4,6 +4,9 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+- **Without the game**: click the icon in the system tray, or open the app again, and the panel opens in a window. It closes when you go to the game.
+- **Services**: they refresh every time you open the panel on that tab. On the other tabs, they are not asked for.
+
 ## 0.2.0 (2026-12-29)
 
 - **Updates**: the overlay looks for a new version when it starts and tells you. If you accept, it downloads it, installs it and opens again. From 0.1.0 you have to download this version by hand, once. The panel shows your version at the top.

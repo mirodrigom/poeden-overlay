@@ -29,7 +29,8 @@ export class OverlayWindow {
   private isOverlayKeyUsed = false;
   private shouldShowOverlay = true;
   private hideOverlayOnBlur = false;
-  private isTracking = false;
+  /** Title of the game it looks for. It changes only with a restart. */
+  trackedTitle?: string;
   /** Set only while the game runs natively on Wayland */
   private kwin?: KWinBridge;
   private focusTimer?: NodeJS.Timeout;
@@ -215,8 +216,8 @@ export class OverlayWindow {
     this.overlayKey = overlayKey;
     this.hideOverlayOnBlur = hideOverlayOnBlur;
     this.updateKWinHotkey();
-    if (this.isTracking) return;
-    this.isTracking = true;
+    if (this.trackedTitle !== undefined) return;
+    this.trackedTitle = windowTitle;
 
     if (this.window && KWinBridge.isSupported()) {
       this.trackWithKWin(windowTitle);

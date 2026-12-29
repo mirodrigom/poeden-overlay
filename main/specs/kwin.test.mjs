@@ -11,6 +11,7 @@ import {
 import {
   focusGameScript,
   hotkeyScript,
+  PANEL_WINDOW_TITLE,
   toQtSequence,
   trackerScript,
 } from "../src/windowing/kwin-scripts.ts";
@@ -107,4 +108,32 @@ test("scripts are valid and a title cannot inject code", () => {
     assert.doesNotThrow(() => new Function(source));
     assert.ok(source.includes(JSON.stringify(title)));
   }
+});
+
+test("the script in KWin takes only the overlay, not the panel window", () => {
+  const added = [];
+  const signal = { connect() {} };
+  const workspace = {
+    windowAdded: { connect: (cb) => added.push(cb) },
+    windowRemoved: signal,
+    windowActivated: signal,
+    stackingOrder: [],
+    raiseWindow() {},
+  };
+  const source = trackerScript({ service: ":1.2", title: "Game", pid: 1 });
+  new Function("workspace", "callDBus", source)(workspace, () => {});
+  const open = (caption) => {
+    const w = {
+      caption,
+      pid: 1,
+      managed: true,
+      normalWindow: true,
+      captionChanged: signal,
+    };
+    added.forEach((cb) => cb(w));
+    return Boolean(w.keepAbove);
+  };
+  assert.equal(open("PoEden Overlay"), true);
+  assert.equal(open(PANEL_WINDOW_TITLE), false);
+  assert.equal(open(`${PANEL_WINDOW_TITLE} <2>`), false);
 });

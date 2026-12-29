@@ -325,7 +325,7 @@ export default defineComponent({
     watch(
       isOverlayVisible,
       (curr, prev) => {
-        if (curr === prev) return;
+        if (curr === prev || !Host.isElectron) return;
 
         Host.sendEvent({
           name: "OVERLAY->MAIN::render-state",

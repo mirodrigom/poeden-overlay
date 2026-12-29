@@ -93,6 +93,7 @@ server.on("upgrade", (req, socket, head) => {
 export async function startServer(
   appUpdater: AppUpdater,
   logger: Logger,
+  getTrackedTitle: () => string | undefined,
 ): Promise<number> {
   const configStore = new ConfigStore(eventPipe);
 
@@ -125,6 +126,7 @@ export async function startServer(
       const resBody: HostState = {
         version: app.getVersion(),
         updater: appUpdater.info,
+        trackedTitle: getTrackedTitle(),
         contents: await configStore.load(),
       };
       res.end(JSON.stringify(resBody));

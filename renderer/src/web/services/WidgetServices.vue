@@ -380,11 +380,13 @@ watch([() => AppConfig().game, league, account.connected], () => {
   if (props.config.wmWants === "show") load();
 });
 watch(
-  () => props.config.wmWants === "show" && wm.active.value,
-  (isOpen) => {
-    if (!isOpen) return;
+  [() => props.config.wmWants === "show", wm.active],
+  ([isShown, isActive], [, wasActive]) => {
+    if (!isShown || !isActive) return;
     queuePricesFetch();
-    if (Date.now() - loadedAt > STALE_MS) load();
+    // Opening the panel here always asks again; coming from another tab, not.
+    const isStale = Date.now() - loadedAt > STALE_MS;
+    if (isStale || (!wasActive && !isLoading.value)) load();
   },
   { immediate: true },
 );

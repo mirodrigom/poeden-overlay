@@ -1,15 +1,21 @@
 import path from "path";
-import { app, Tray, Menu, shell, nativeImage, dialog } from "electron";
+import { app, Tray, Menu, shell, nativeImage } from "electron";
 import type { ServerEvents } from "./server";
 import type { AppUpdater } from "./AppUpdater";
+import type { PanelWindow } from "./windowing/PanelWindow";
+
+/** Opens the panel at the start: it was open before a restart. */
+export const OPEN_PANEL_ARG = "--open-panel";
 
 export class AppTray {
-  public overlayKey = "Shift + Space";
   private tray: Tray;
   serverPort = 0;
   private updater?: AppUpdater;
 
-  constructor(server: ServerEvents) {
+  constructor(
+    server: ServerEvents,
+    private panel: PanelWindow,
+  ) {
     let trayImage = nativeImage.createFromPath(
       path.join(
         __dirname,
@@ -26,6 +32,7 @@ export class AppTray {
 
     this.tray = new Tray(trayImage);
     this.tray.setToolTip(`PoEden Overlay v${app.getVersion()}`);
+    this.tray.on("click", this.panel.open);
     this.rebuildMenu();
 
     server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {
@@ -37,7 +44,10 @@ export class AppTray {
           process.env.APPIMAGE ?? process.env.PORTABLE_EXECUTABLE_FILE;
         app.relaunch({
           ...(execPath && { execPath }),
-          args: process.argv.slice(1),
+          args: [
+            ...process.argv.slice(1).filter((arg) => arg !== OPEN_PANEL_ARG),
+            ...(this.panel.isOpen ? [OPEN_PANEL_ARG] : []),
+          ],
         });
         app.quit();
       }
@@ -71,13 +81,8 @@ export class AppTray {
           ]
         : []),
       {
-        label: "Settings/League",
-        click: () => {
-          dialog.showMessageBox({
-            title: "Settings",
-            message: `Open the game and press "${this.overlayKey}". The settings and the league are in that panel.`,
-          });
-        },
+        label: "Open PoEden",
+        click: this.panel.open,
       },
       {
         label: "Open in Browser",

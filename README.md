@@ -36,6 +36,8 @@
 
 `Shift + Space` opens the panel. Choose the game and the league at the top.
 
+Without the game, click the icon in the system tray, or open the app again: the same panel opens in a window. It closes when you go to the game.
+
 ## Requirements
 
 | | Windows | Linux |
