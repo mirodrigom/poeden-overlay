@@ -89,6 +89,10 @@ async function run() {
   await sleep(4000)
   await shoot('temple', panel)
 
+  await click('Settings')
+  await click('Keys')
+  await shoot('settings', panel)
+
   await checkItem(UNIQUE_ITEM, byText('The Eternal Spark', '*'), 'price-unique', `${byText('The Eternal Spark', 'header')}.parentElement`)
   await checkItem(RARE_ITEM, byText('DemoSeller#0001', 'span'), 'price-rare', 'document.querySelector("#price-window")')
 }

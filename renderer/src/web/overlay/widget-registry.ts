@@ -7,7 +7,6 @@ import WidgetItemCheck from "@/web/item-check/WidgetItemCheck.vue";
 import WidgetImageStrip from "./image-strip";
 import WidgetDelveGrid from "./WidgetDelveGrid.vue";
 import WidgetItemSearch from "../item-search/WidgetItemSearch.vue";
-import WidgetSettings from "../settings/SettingsWindow.vue";
 import WidgetLibrary from "../library/WidgetLibrary.vue";
 import WidgetServices from "../services/WidgetServices.vue";
 import WidgetTemple from "../temple/WidgetTemple.vue";
@@ -24,7 +23,6 @@ export const registry = {
 
 // Core
 registry.widgets.push(WidgetPanel as unknown as WidgetComponent);
-registry.widgets.push(WidgetSettings as unknown as WidgetComponent);
 // Extra
 registry.widgets.push(WidgetServices as unknown as WidgetComponent);
 registry.widgets.push(WidgetTemple as unknown as WidgetComponent);

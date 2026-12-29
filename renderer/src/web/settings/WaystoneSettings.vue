@@ -1,29 +1,36 @@
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
-    <div class="flex p-1">
+  <div class="flex h-full flex-col">
+    <p class="mb-3 text-gray-500">{{ t("options.waystones_help") }}</p>
+    <div class="mb-3 flex items-center gap-6">
       <input
-        :placeholder="t('Search') + '...'"
         v-model="search"
-        class="rounded bg-gray-900 px-1"
+        :placeholder="t('Search')"
+        :aria-label="t('Search')"
+        class="setting-text w-64"
       />
-      <UiToggle v-model="onlySelected" class="mx-2">{{
-        t(":search_selected")
-      }}</UiToggle>
-      <UiToggle v-model="showNewStats" class="ml-12">{{
-        t(":new_mods_icon")
-      }}</UiToggle>
+      <UiToggle v-model="onlySelected">{{ t(":search_selected") }}</UiToggle>
+      <UiToggle v-model="maps.showNewStats">{{ t(":new_mods_icon") }}</UiToggle>
     </div>
-    <div class="flex items-baseline py-1 shadow">
-      <div class="flex-1 px-2 leading-none">
+    <div class="flex items-center border-b border-gray-700 pb-1 text-gray-500">
+      <div class="flex-1 px-2">
         {{ t(":search_stat_col", [filteredStats.length]) }}
       </div>
       <div
-        class="flex items-center gap-x-1 text-center"
+        class="flex items-center gap-x-1 text-center text-gray-100"
         style="padding-right: calc(0.875rem + 2.35rem)"
       >
-        <i class="fas fa-exclamation-triangle w-8 bg-orange-600 py-1"></i>
-        <i class="fas fa-skull-crossbones w-8 bg-red-700 py-1"></i>
-        <i class="fas fa-check w-8 bg-green-700 py-1"></i>
+        <i
+          class="fas fa-exclamation-triangle w-8 bg-orange-600 py-1"
+          :title="t('options.waystone_warning')"
+        ></i>
+        <i
+          class="fas fa-skull-crossbones w-8 bg-red-700 py-1"
+          :title="t('options.waystone_danger')"
+        ></i>
+        <i
+          class="fas fa-check w-8 bg-green-700 py-1"
+          :title="t('options.waystone_good')"
+        ></i>
       </div>
     </div>
     <VirtualScroll
@@ -36,8 +43,8 @@
       <SettingsMatcherEntry
         :style="{ position: 'absolute', top: `${props.top}px` }"
         :matcher="props.item"
-        :selected-stats="selectedStats"
-        :profile="profile"
+        :selected-stats="maps.selectedStats"
+        :profile="maps.profile"
       />
     </VirtualScroll>
   </div>
@@ -50,11 +57,7 @@ import {
   StatTag,
   decisionHasColor,
   isOutdated,
-} from "./common.js";
-
-export default {
-  name: "map_check.name",
-};
+} from "../map-check/common.js";
 
 function tagToShowOrder(tag?: StatTag): number {
   switch (tag) {
@@ -95,23 +98,19 @@ function findAllAreaMods(): StatMatcher[] {
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18nNs } from "@/web/i18n";
-import { configProp, findWidget, configModelValue } from "../settings/utils";
+import { AppConfig } from "../Config";
 import type { ItemCheckWidget } from "../item-check/widget.js";
 
 import UiToggle from "@/web/ui/UiToggle.vue";
 import VirtualScroll from "@/web/ui/VirtualScroll.vue";
-import SettingsMatcherEntry from "./SettingsMatcherEntry.vue";
+import SettingsMatcherEntry from "../map-check/SettingsMatcherEntry.vue";
 
-const props = defineProps(configProp());
-
-const widget = computed(() =>
-  findWidget<ItemCheckWidget>("item-check", props.config)!,
-);
+const maps = computed(() => AppConfig<ItemCheckWidget>("item-check")!.maps);
 
 const selectedProfileMatchers = computed(() => {
-  const { profile } = widget.value.maps;
+  const { profile } = maps.value;
   const matchers = new Set<string>();
-  for (const entry of widget.value.maps.selectedStats) {
+  for (const entry of maps.value.selectedStats) {
     if (decisionHasColor(entry.decision, profile)) {
       matchers.add(entry.matcher);
     }
@@ -120,8 +119,8 @@ const selectedProfileMatchers = computed(() => {
 });
 
 const outdatedTranslationList = computed<StatMatcher[]>(() => {
-  const { profile } = widget.value.maps;
-  return widget.value.maps.selectedStats
+  const { profile } = maps.value;
+  return maps.value.selectedStats
     .filter((entry) => isOutdated(profile, entry))
     .map((entry) => ({ matchStr: entry.matcher, tag: StatTag.Outdated }));
 });
@@ -144,9 +143,6 @@ const filteredStats = computed<StatMatcher[]>(() => {
   return [...outdatedTranslationList.value, ...filtered];
 });
 
-const selectedStats = computed(() => widget.value.maps.selectedStats);
-const profile = computed(() => widget.value.maps.profile);
-const fontSize = computed(() => props.config.fontSize);
-const showNewStats = configModelValue(() => widget.value.maps, "showNewStats");
+const fontSize = computed(() => AppConfig().fontSize);
 const { t } = useI18nNs("map_check");
 </script>

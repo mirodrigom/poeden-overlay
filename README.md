@@ -20,6 +20,10 @@ Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
 
 <img src="./docs/images/temple.png" width="720" alt="The temple planner with 18 tiles read from the Temple Console.">
 
+Settings live in the same panel, by section, and every change applies at once.
+
+<img src="./docs/images/settings.png" width="720" alt="The settings of the panel, on the section for keys.">
+
 The services, sellers and prices in these images are made up.
 
 ## Install

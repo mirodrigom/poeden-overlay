@@ -27,49 +27,27 @@
         }}</ui-radio>
       </template>
       <template v-if="api === 'trade'">
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          :value="null"
-          class="mt-3"
-          >{{ t(":listed_any_time") }}</ui-radio
-        >
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          value="1day"
-          >{{ t(":listed_1day") }}</ui-radio
-        >
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          value="3days"
-          >{{ t(":listed_3days") }}</ui-radio
-        >
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          value="1week"
-          >{{ t(":listed_1week") }}</ui-radio
-        >
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          value="2weeks"
-          >{{ t(":listed_2weeks") }}</ui-radio
-        >
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          value="1month"
-          >{{ t(":listed_1month") }}</ui-radio
-        >
-        <ui-radio
-          v-model="filters.listed"
-          :disabled="context === 'settings'"
-          value="2months"
-          >{{ t(":listed_2months") }}</ui-radio
-        >
+        <ui-radio v-model="filters.listed" :value="null" class="mt-3">{{
+          t(":listed_any_time")
+        }}</ui-radio>
+        <ui-radio v-model="filters.listed" value="1day">{{
+          t(":listed_1day")
+        }}</ui-radio>
+        <ui-radio v-model="filters.listed" value="3days">{{
+          t(":listed_3days")
+        }}</ui-radio>
+        <ui-radio v-model="filters.listed" value="1week">{{
+          t(":listed_1week")
+        }}</ui-radio>
+        <ui-radio v-model="filters.listed" value="2weeks">{{
+          t(":listed_2weeks")
+        }}</ui-radio>
+        <ui-radio v-model="filters.listed" value="1month">{{
+          t(":listed_1month")
+        }}</ui-radio>
+        <ui-radio v-model="filters.listed" value="2months">{{
+          t(":listed_2months")
+        }}</ui-radio>
       </template>
     </div>
     <div class="flex flex-col gap-y-1">
@@ -78,7 +56,6 @@
         :key="league.id"
         v-model="filters.league"
         :value="league.id"
-        :disabled="context === 'settings'"
         >{{ league.id }}</ui-radio
       >
       <template v-if="api === 'trade'">
@@ -122,10 +99,6 @@ export default defineComponent({
     api: {
       type: String as PropType<"trade" | "bulk">,
       required: true,
-    },
-    context: {
-      type: String as PropType<"price-check" | "settings">,
-      default: "price-check",
     },
   },
   setup() {

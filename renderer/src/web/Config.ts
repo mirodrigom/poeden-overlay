@@ -24,7 +24,6 @@ export function AppConfig(type?: string) {
 
 export function updateConfig(updates: Config) {
   _config.value = deepReactive(JSON.parse(JSON.stringify(updates)));
-  document.documentElement.style.fontSize = `${_config.value!.fontSize}px`;
 }
 
 export function saveConfig(opts?: { isTemporary: boolean }) {
@@ -117,15 +116,6 @@ export function poeWebApi() {
   }
 }
 
-export enum TipsFrequency {
-  Always = 1,
-  MoreOften = 2,
-  Normal = 3,
-  Rarely = 4,
-  VeryRarely = 5,
-  Never = 6,
-}
-
 export interface Config {
   configVersion: number;
   leagueId?: string;
@@ -156,7 +146,6 @@ export interface Config {
   overlayAlwaysClose: boolean;
   enableAlphas: boolean;
   alphas: Array<"library" | "beta-coe">;
-  tipsFrequency: TipsFrequency;
   readClientLog: boolean; // default to false, opt-in only
 }
 
@@ -232,7 +221,6 @@ export const defaultConfig = (): Config => ({
   ),
   enableAlphas: false, // default to false, opt-in only
   alphas: [],
-  tipsFrequency: TipsFrequency.Normal,
   readClientLog: false, // default to false, opt-in only
 });
 
@@ -348,11 +336,6 @@ function upgradeConfig(_config: Config): Config {
   }
 
   if (config.configVersion < 10) {
-    config.widgets.push({
-      ...defaultConfig().widgets.find((w) => w.wmType === "settings")!,
-      wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
-    });
-
     const priceCheck = config.widgets.find((w) => w.wmType === "price-check")!;
     priceCheck.hotkey = (config as any).priceCheckKey;
     priceCheck.hotkeyHold = (config as any).priceCheckKeyHold;
@@ -377,10 +360,7 @@ function upgradeConfig(_config: Config): Config {
   }
 
   if (config.configVersion < 12) {
-    const afterSettings = config.widgets.findIndex(
-      (w) => w.wmType === "settings",
-    );
-    config.widgets.splice(afterSettings + 1, 0, {
+    config.widgets.unshift({
       ...defaultConfig().widgets.find((w) => w.wmType === "item-search")!,
       wmWants: "show",
       wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
@@ -521,8 +501,6 @@ function upgradeConfig(_config: Config): Config {
       (w) => w.wmType === "price-check",
     )!.autoFillEmptyRuneSockets = false;
 
-    config.tipsFrequency = TipsFrequency.Normal;
-
     config.configVersion = 22;
   }
 
@@ -533,28 +511,12 @@ function upgradeConfig(_config: Config): Config {
           widget.wmFlags[i] = "menu::skip";
         }
       }
-      if (widget.wmType === "settings") {
-        widget.wmFlags = widget.wmFlags.filter(
-          (flag: string) => !flag.startsWith("settings::"),
-        );
-      }
     }
 
     const itemSearch = config.widgets.find(
       (w) => w.wmType === "item-search",
     ) as widget.Widget;
     itemSearch.wmTitle = "{icon=fa-search}";
-    const settings = config.widgets.find(
-      (w) => w.wmType === "settings",
-    ) as widget.Widget;
-    settings.wmTitle = "{icon=fa-cog}";
-
-    // make sure icon for settings comes first in the widget menu
-    config.widgets.sort((a, b) => {
-      if (a.wmType === "settings") return -1;
-      if (b.wmType === "settings") return 1;
-      return 0;
-    });
 
     config.configVersion = 23;
   }
@@ -615,8 +577,6 @@ function upgradeConfig(_config: Config): Config {
       )!,
       wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
     });
-
-    config.tipsFrequency = TipsFrequency.Never;
 
     const priceCheck = config.widgets.find(
       (w) => w.wmType === "price-check",
@@ -710,6 +670,14 @@ function upgradeConfig(_config: Config): Config {
 
   // Not tied to `configVersion`: that number belongs to Exiled Exchange 2.
   config.windowOpacity ??= 90;
+  // The settings are a tab of the panel now, and the tips are gone.
+  config.widgets = config.widgets.filter((w) => w.wmType !== "settings");
+  delete (config as any).tipsFrequency;
+  // These two were for Path of Exile 1, and have no place to change their key.
+  for (const w of config.widgets) {
+    if (w.wmType === "delve-grid") w.toggleKey = null;
+    if (w.wmType === "item-search") w.ocrGemsKey = null;
+  }
   const tradeWidget = config.widgets.find((w) => w.wmType === "price-check") as
     widget.PriceCheckWidget | undefined;
   if (tradeWidget) tradeWidget.tradeInOverlay ??= true;

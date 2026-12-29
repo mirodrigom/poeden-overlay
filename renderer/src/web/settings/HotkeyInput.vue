@@ -3,8 +3,8 @@
     @keyup="handleKeyup"
     @keydown.prevent
     :placeholder="modelValue || t('settings.no_key')"
-    :class="{ 'placeholder-red-400': !modelValue }"
-    class="font-poe rounded bg-gray-900 px-1 text-center"
+    :class="modelValue ? 'placeholder-gray-100' : 'placeholder-gray-600'"
+    class="rounded-sm border border-gray-700 bg-gray-900 px-1 text-center focus:border-gold-400"
   />
 </template>
 

@@ -110,6 +110,7 @@
 </template>
 
 <script lang="ts">
+import { openSettings } from "../settings/sections";
 import { defineComponent, PropType, computed, inject, ref } from "vue";
 import { Widget, Anchor, WidgetManager } from "./interfaces";
 import { useI18n } from "vue-i18n";
@@ -319,15 +320,8 @@ export default defineComponent({
         if (props.inlineEdit) {
           isEditing.value = !isEditing.value;
         } else {
-          const settings = wm.widgets.value.find(
-            (w) => w.wmType === "settings",
-          )!;
-          wm.setFlag(
-            settings.wmId,
-            `settings::widget=${props.config.wmId}`,
-            true,
-          );
-          wm.show(settings.wmId);
+          // The only one without its own editor is the item check.
+          openSettings(wm, "waystones");
         }
       },
       toggleMove() {

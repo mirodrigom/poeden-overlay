@@ -1,12 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "@specs/vitest.setup";
-import { existsSync } from "node:fs";
+import { createI18n } from "vue-i18n";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { ImageStripWidget, Widget } from "@/web/overlay/widgets";
 import {
   cheatSheetUrl,
   currentCheatSheet,
   listCheatSheets,
 } from "@/web/panel/cheat-sheets";
+import type { WidgetManager } from "@/web/overlay/interfaces";
+import {
+  currentSection,
+  openSettings,
+  SETTINGS_SECTIONS,
+} from "@/web/settings/sections";
 import { PANEL_TABS, syncHostedWidgets, tabOf } from "@/web/panel/tabs";
 import { inCurrencies } from "@/web/price-check/compact-price";
 
@@ -28,7 +35,7 @@ describe("panel tabs", () => {
       widget("services", { wmWants: "show" }),
       widget("temple"),
       widget("price-check", { wmWants: "show" }),
-      widget("settings"),
+      widget("item-check"),
     ];
     syncHostedWidgets(widgets, "temple");
     expect(widgets.map((w) => w.wmWants)).toEqual([
@@ -41,7 +48,7 @@ describe("panel tabs", () => {
 
   it("does not host what needs a window of its own", () => {
     expect(tabOf("stash-search")).toBe("search");
-    for (const type of ["panel", "price-check", "item-check", "settings"]) {
+    for (const type of ["panel", "price-check", "item-check"]) {
       expect(tabOf(type), type).toBeUndefined();
     }
   });
@@ -50,6 +57,64 @@ describe("panel tabs", () => {
     for (const { icon } of PANEL_TABS) {
       expect(existsSync(`public${icon}`), icon).toBe(true);
     }
+  });
+});
+
+describe("settings", () => {
+  const wm = (widgets: Widget[]) => ({
+    widgets: { value: widgets },
+    show: vi.fn(),
+  });
+
+  it("opens the panel on the section that is asked for", () => {
+    const manager = wm([widget("services"), widget("panel", { wmId: 7 })]);
+    openSettings(manager as unknown as WidgetManager, "prices");
+    expect(manager.widgets.value[1]).toMatchObject({ tab: "settings" });
+    expect(manager.show).toHaveBeenCalledWith(7);
+    expect(currentSection.value).toBe("prices");
+  });
+
+  it("has a name for every section, in both languages", () => {
+    for (const lang of ["en", "es"]) {
+      const { options } = JSON.parse(
+        readFileSync(`public/data/${lang}/app_i18n.json`, "utf8"),
+      );
+      for (const { id } of SETTINGS_SECTIONS) {
+        expect(options[`section_${id}`], `${lang} ${id}`).toBeTruthy();
+      }
+    }
+  });
+
+  it("uses only texts that exist", () => {
+    const { options } = JSON.parse(
+      readFileSync("public/data/en/app_i18n.json", "utf8"),
+    );
+    for (const file of readdirSync("src/web/settings")) {
+      const code = readFileSync(`src/web/settings/${file}`, "utf8");
+      const keys = code.includes('useI18nNs("options")')
+        ? code.matchAll(/t\(\s*["']:(\w+)["']/g)
+        : code.matchAll(/t\(\s*["']options\.(\w+)["']/g);
+      for (const [, key] of keys) {
+        expect(options[key], `${file} ${key}`).toBeTruthy();
+      }
+    }
+  });
+});
+
+describe("texts", () => {
+  it.each(["en", "es"])("can all be read by vue-i18n in %s", (lang) => {
+    const messages = JSON.parse(
+      readFileSync(`public/data/${lang}/app_i18n.json`, "utf8"),
+    );
+    const { t } = createI18n({
+      legacy: false,
+      locale: lang,
+      messages: { [lang]: messages },
+    }).global;
+    for (const key of Object.keys(messages.options)) {
+      expect(() => t(`options.${key}`), key).not.toThrow();
+    }
+    expect(t("options.chat_help")).toContain("@last");
   });
 });
 

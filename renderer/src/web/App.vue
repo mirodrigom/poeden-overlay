@@ -71,6 +71,11 @@ input[type="number"]::-webkit-outer-spin-button {
   }
 }
 
+.setting-text,
+.setting-select {
+  @apply rounded-sm border border-gray-700 bg-gray-900 px-2 py-1;
+}
+
 .btn-icon {
   @apply text-xs text-gray-600;
 }
