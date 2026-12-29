@@ -100,15 +100,18 @@ report();
 `;
 }
 
-/** Loaded only while the game or the overlay is active: it takes the key. */
+/** Loaded only while the game or the overlay is active: it takes the keys. */
 export function hotkeyScript(opts: {
   service: string;
-  action: string;
-  sequence: string;
+  keys: Array<{ shortcut: string; action: string; sequence: string }>;
 }): string {
   return `const CFG = ${JSON.stringify(opts)};
-registerShortcut(CFG.action, CFG.action, CFG.sequence, () => {
-  callDBus(CFG.service, "/", "com.poeden.Overlay", "hotkey", "{}");
+CFG.keys.forEach((key) => {
+  registerShortcut(key.action, key.action, key.sequence, () => {
+    const { x, y } = workspace.cursorPos;
+    callDBus(CFG.service, "/", "com.poeden.Overlay", "hotkey",
+      JSON.stringify({ shortcut: key.shortcut, x, y }));
+  });
 });
 `;
 }

@@ -46,11 +46,11 @@ export default defineComponent({
     const showBrowser = inject<(url: string) => void>("builtin-browser")!;
     const { t } = useI18n();
 
-    const builtin = computed(() => {
-      if (!Host.isElectron) return false;
-      const priceCheck = AppConfig("price-check") as PriceCheckWidget;
-      return priceCheck.builtinBrowser;
-    });
+    const builtin = computed(
+      () =>
+        Host.isElectron &&
+        AppConfig<PriceCheckWidget>("price-check")!.tradeInOverlay,
+    );
 
     function open(isExternal: boolean) {
       const link = props.getLink();

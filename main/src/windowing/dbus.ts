@@ -1,9 +1,20 @@
 import { connect, type Socket } from "node:net";
 
 /**
- * The part of D-Bus needed to talk with KWin: method calls whose arguments are
- * all strings, and incoming calls from its scripts.
+ * The part of D-Bus needed to talk with KWin and the desktop portal: method
+ * calls, incoming calls from the scripts of KWin, and signals.
  */
+export type DBusValue =
+  | string
+  | number
+  | boolean
+  | DBusValue[]
+  | { [key: string]: DBusValue };
+
+/** Value of an option in a dictionary, with its type */
+export type Variant = ["s", string] | ["u", number] | ["b", boolean];
+export type DBusArg = string | number | Record<string, Variant>;
+
 export interface DBusMessage {
   type: number;
   flags: number;
@@ -14,12 +25,13 @@ export interface DBusMessage {
   errorName?: string;
   sender?: string;
   /** `null` when the body has types that are not supported here. */
-  args: Array<string | number> | null;
+  args: DBusValue[] | null;
 }
 
 export const METHOD_CALL = 1;
 export const METHOD_RETURN = 2;
 const ERROR = 3;
+export const SIGNAL = 4;
 const NO_REPLY_EXPECTED = 1;
 const FIELD = {
   PATH: 1,
@@ -65,6 +77,29 @@ class Writer {
     this.push(Buffer.from([value.length, ...Buffer.from(value), 0]));
   }
 
+  arg(type: string, value: DBusArg) {
+    if (type === "s" || type === "o") this.string(String(value));
+    else if (type === "u" || type === "i") this.uint32(Number(value) >>> 0);
+    else if (type === "a{sv}") this.options(value as Record<string, Variant>);
+    else throw new Error(`Unsupported D-Bus type "${type}"`);
+  }
+
+  private options(options: Record<string, Variant>) {
+    this.pad(4);
+    const size = Buffer.alloc(4);
+    this.push(size);
+    this.pad(8);
+    const start = this.length;
+    for (const [key, [type, value]] of Object.entries(options)) {
+      this.pad(8);
+      this.string(key);
+      this.signature(type);
+      if (type === "s") this.string(value);
+      else this.uint32(Number(value));
+    }
+    size.writeUInt32LE(this.length - start);
+  }
+
   toBuffer() {
     return Buffer.concat(this.chunks);
   }
@@ -79,11 +114,16 @@ export function encodeMessage(msg: {
   member?: string;
   destination?: string;
   replySerial?: number;
-  args?: string[];
+  args?: DBusArg[];
+  /** All strings when it is missing */
+  types?: string[];
 }): Buffer {
   const args = msg.args ?? [];
+  const types = msg.types ?? args.map(() => "s");
   const body = new Writer();
-  for (const arg of args) body.string(arg);
+  args.forEach((arg, i) => {
+    body.arg(types[i], arg);
+  });
 
   // The fields start at offset 16 of the message, so alignment is the same.
   const fields = new Writer();
@@ -111,7 +151,7 @@ export function encodeMessage(msg: {
   }
   if (args.length) {
     field(FIELD.SIGNATURE, "g", () => {
-      fields.signature("s".repeat(args.length));
+      fields.signature(types.join(""));
     });
   }
 
@@ -124,6 +164,75 @@ export function encodeMessage(msg: {
   out.pad(8);
   out.push(body.toBuffer());
   return out.toBuffer();
+}
+
+/** Length of the first complete type in a signature */
+function typeLength(types: string): number {
+  if (types[0] === "a") return 1 + typeLength(types.slice(1));
+  if (types[0] !== "(" && types[0] !== "{") return 1;
+  let depth = 0;
+  for (let i = 0; i < types.length; i++) {
+    if ("({".includes(types[i])) depth++;
+    if (")}".includes(types[i]) && --depth === 0) return i + 1;
+  }
+  throw new Error("Invalid D-Bus signature");
+}
+
+function readBody(buf: Buffer, signature: string): DBusValue[] {
+  let pos = 0;
+  const uint32 = () => {
+    pos = align(pos, 4) + 4;
+    return buf.readUInt32LE(pos - 4);
+  };
+  const text = (length: number) => {
+    pos += length + 1;
+    return buf.toString("utf8", pos - length - 1, pos - 1);
+  };
+  const all = (types: string): DBusValue[] => {
+    const values = [];
+    while (types) {
+      const length = typeLength(types);
+      values.push(one(types.slice(0, length)));
+      types = types.slice(length);
+    }
+    return values;
+  };
+  const one = (type: string): DBusValue => {
+    switch (type[0]) {
+      case "s":
+      case "o":
+        return text(uint32());
+      case "g":
+        return text(buf[pos++]);
+      case "u":
+        return uint32();
+      case "i":
+        return uint32() | 0;
+      case "b":
+        return uint32() !== 0;
+      case "v":
+        return one(text(buf[pos++]));
+      case "(":
+      case "{":
+        pos = align(pos, 8);
+        return all(type.slice(1, -1));
+      case "a": {
+        const length = uint32();
+        const item = type.slice(1);
+        if ("({".includes(item[0])) pos = align(pos, 8);
+        const end = pos + length;
+        const items: DBusValue[] = [];
+        // eslint-disable-next-line no-unmodified-loop-condition
+        while (pos < end) items.push(one(item));
+        return item[0] === "{"
+          ? Object.fromEntries(items as Array<[string, DBusValue]>)
+          : items;
+      }
+      default:
+        throw new Error(`Unsupported D-Bus type "${type}"`);
+    }
+  };
+  return all(signature);
 }
 
 /** Returns `null` until the whole message has arrived. */
@@ -165,17 +274,14 @@ export function decodeMessage(
     else throw new Error(`Unsupported D-Bus header type "${type}"`);
   }
 
-  const types = String(values.get(FIELD.SIGNATURE) ?? "");
   let args: DBusMessage["args"] = null;
-  if (/^[soiub]*$/.test(types)) {
-    pos = bodyStart;
-    args = [...types].map((type) =>
-      type === "s" || type === "o"
-        ? string()
-        : type === "i"
-          ? uint32() | 0
-          : uint32(),
+  try {
+    args = readBody(
+      buf.subarray(bodyStart, size),
+      String(values.get(FIELD.SIGNATURE) ?? ""),
     );
+  } catch {
+    // Its types are not supported.
   }
   return {
     size,
@@ -207,6 +313,8 @@ export class DBusConnection {
   /** Unique name of this connection, where scripts send their calls. */
   name = "";
   onCall: (message: DBusMessage) => void = () => {};
+  /** Only the ones sent to this connection */
+  onSignal: (message: DBusMessage) => void = () => {};
   onClose: () => void = () => {};
 
   private serial = 0;
@@ -285,7 +393,8 @@ export class DBusConnection {
     path: string;
     interface: string;
     member: string;
-    args?: string[];
+    args?: DBusArg[];
+    types?: string[];
   }): Promise<DBusMessage["args"]> {
     const serial = ++this.serial;
     return await new Promise((resolve, reject) => {
@@ -341,11 +450,17 @@ export class DBusConnection {
       this.onCall(message);
       return;
     }
+    if (message.type === SIGNAL) {
+      this.onSignal(message);
+      return;
+    }
     const request = this.pending.get(message.replySerial ?? 0);
     if (!request) return;
     this.pending.delete(message.replySerial!);
     if (message.type === ERROR) {
-      request.reject(new Error(`${message.errorName}: ${message.args?.[0]}`));
+      request.reject(
+        new Error(`${message.errorName}: ${String(message.args?.[0])}`),
+      );
     } else {
       request.resolve(message.args);
     }

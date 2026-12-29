@@ -7,7 +7,7 @@ import {
 import type { ServerEvents } from "../server";
 import type { Logger } from "../RemoteLogger";
 import type { GameWindow } from "./GameWindow";
-import { KWinBridge, type GameInfo } from "./KWinBridge";
+import { KWinBridge, type GameInfo, type HotkeyPress } from "./KWinBridge";
 
 /** Windows lose and gain the focus one after the other, not at once. */
 const FOCUS_SETTLE_MS = 150;
@@ -18,6 +18,11 @@ export class OverlayWindow {
   public wasUsedRecently = true;
   private window?: BrowserWindow;
   private overlayKey: string = "Shift + Space";
+  private gameKeys: string[] = [];
+  /** A key of `setGameKeys`, pressed while the game runs on Wayland */
+  onGameKey?: (shortcut: string, position: { x: number; y: number }) => void;
+  /** The game was found, and it runs on Wayland. */
+  onWaylandGame?: () => void;
   private isOverlayKeyUsed = false;
   private shouldShowOverlay = true;
   private hideOverlayOnBlur = false;
@@ -150,22 +155,32 @@ export class OverlayWindow {
     return Boolean(this.kwin) && this.isInteractable;
   }
 
-  /** Hides the overlay during the task, with the game as the active window. */
-  async withGameAlone<T>(task: () => Promise<T>): Promise<T> {
+  /** Only when KWin controls the windows. Hides the overlay. */
+  async focusGame() {
     const { kwin } = this;
-    if (!kwin) throw new Error("The game cannot be shown alone");
+    if (!kwin) throw new Error("KWin does not control the windows");
     const isGameActive = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        reject(new Error("The game did not get the focus"));
-      }, GAME_FOCUS_TIMEOUT_MS);
-      kwin.once("game", () => {
+      const onGame = () => {
         clearTimeout(timer);
         resolve();
-      });
+      };
+      const timer = setTimeout(() => {
+        kwin.off("game", onGame);
+        reject(new Error("The game did not get the focus"));
+      }, GAME_FOCUS_TIMEOUT_MS);
+      kwin.once("game", onGame);
     });
-    this.assertGameActive();
+    if (this.isInteractable) this.assertGameActive();
+    else if (!this.poeWindow.isActive) await kwin.focusGame();
+    else return;
+    await isGameActive;
+  }
+
+  /** Hides the overlay during the task, with the game as the active window. */
+  async withGameAlone<T>(task: () => Promise<T>): Promise<T> {
+    if (!this.kwin) throw new Error("The game cannot be shown alone");
     try {
-      await isGameActive;
+      await this.focusGame();
       return await task();
     } finally {
       this.assertOverlayActive();
@@ -217,6 +232,7 @@ export class OverlayWindow {
         // Electron sends this when the window opens, after the KWin script.
         this.window?.setAlwaysOnTop(true);
         this.handleOverlayAttached();
+        this.onWaylandGame?.();
       }
       this.handleKWinGameActive(info);
     });
@@ -230,8 +246,10 @@ export class OverlayWindow {
     kwin.on("closed", () => {
       if (this.kwin) this.handleKWinBlur();
     });
-    kwin.on("hotkey", () => {
-      if (this.kwin) this.toggleActiveState();
+    kwin.on("hotkey", (press) => {
+      if (!this.kwin) return;
+      if (press.shortcut === this.overlayKey) this.toggleActiveState();
+      else this.onGameKey?.(press.shortcut, this.toWindowPosition(press));
     });
     kwin.on("lost", () => {
       this.logger.write("error [Overlay] Lost the connection with KWin");
@@ -264,11 +282,27 @@ export class OverlayWindow {
     this.logger.write(`error [Overlay] KWin: ${(e as Error).message}`);
   };
 
+  /** They work only while the game runs on Wayland; see `onGameKey`. */
+  setGameKeys(shortcuts: string[]) {
+    this.gameKeys = shortcuts.filter((key) => key !== this.overlayKey);
+    this.updateKWinHotkey();
+  }
+
   private updateKWinHotkey() {
     const isNeeded = this.poeWindow.isActive || this.isInteractable;
     this.kwin
-      ?.setHotkey(isNeeded ? this.overlayKey : null)
+      ?.setHotkeys(isNeeded ? [this.overlayKey, ...this.gameKeys] : [])
       .catch(this.logKWinError);
+  }
+
+  /** KWin and X11 can have different scales, so only the proportion is used. */
+  private toWindowPosition({ x, y }: HotkeyPress) {
+    const game = this.poeWindow.bounds;
+    const own = this.window!.getBounds();
+    return {
+      x: Math.round(own.x + ((x - game.x) / game.width) * own.width),
+      y: Math.round(own.y + ((y - game.y) / game.height) * own.height),
+    };
   }
 
   private handleKWinGameActive(info: GameInfo) {
@@ -359,6 +393,7 @@ export class OverlayWindow {
         game: isActive,
         overlay: this.isInteractable,
         usingHotkey: this.isOverlayKeyUsed,
+        isHiddenInGame: Boolean(this.kwin),
       },
     });
     this.isOverlayKeyUsed = false;

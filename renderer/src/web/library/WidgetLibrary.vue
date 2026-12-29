@@ -1,49 +1,48 @@
 <template>
-  <Widget
-    :config="config"
-    :removable="false"
-    :inline-edit="false"
-    move-handles="top-bottom"
-  >
-    <div
-      class="widget-default-style flex min-h-0 min-w-48 flex-col overflow-y-auto p-1"
-    >
-      <div class="flex items-center justify-between gap-4 p-1 text-gray-100">
-        <div
-          v-if="inSession"
-          class="m-1 w-full p-1 text-center leading-4 text-gray-100"
-        >
-          {{ sessionName }}
-        </div>
-        <input
-          v-else
-          class="mb-1 w-full rounded bg-gray-700 p-1 leading-4 text-gray-100"
-          v-model="sessionName"
-        />
-        <button v-if="!inSession" @click="startSession" :class="$style.button">
-          <i class="fas fa-play"></i>
-        </button>
-        <button v-else @click="endSession" :class="$style.button">
-          <i class="fas fa-stop"></i>
-        </button>
-      </div>
-      <single-item-session :in-session="inSession" :lib-enabled="libEnabled" />
+  <div class="flex h-full flex-col overflow-y-auto">
+    <div class="flex items-center justify-between gap-4 p-1 text-gray-100">
       <div
-        v-if="errMessage && errMessage !== ''"
-        class="mt-1 flex-row bg-orange-700"
-        :class="[$style.dataField, $style.dataFieldColumn]"
+        v-if="inSession"
+        class="m-1 w-full p-1 text-center leading-4 text-gray-100"
       >
-        <div>{{ errMessage }}</div>
-        <button
-          @click="errMessage = null"
-          class="h-6 max-h-6 min-h-6 w-6 min-w-6 max-w-6"
-          :class="$style.button"
-        >
-          <i class="fas fa-times"></i>
-        </button>
+        {{ sessionName }}
       </div>
+      <input
+        v-else
+        class="mb-1 w-full rounded bg-gray-700 p-1 leading-4 text-gray-100"
+        v-model="sessionName"
+      />
+      <button v-if="!inSession" @click="startSession" :class="$style.button">
+        <i class="fas fa-play"></i>
+      </button>
+      <button v-else @click="endSession" :class="$style.button">
+        <i class="fas fa-stop"></i>
+      </button>
+      <button
+        class="btn-icon h-8 w-8"
+        :aria-label="t('panel.edit')"
+        :title="t('panel.edit')"
+        @click="editSettings"
+      >
+        <i class="fas fa-pen"></i>
+      </button>
     </div>
-  </Widget>
+    <single-item-session :in-session="inSession" :lib-enabled="libEnabled" />
+    <div
+      v-if="errMessage && errMessage !== ''"
+      class="mt-1 flex-row bg-orange-700"
+      :class="[$style.dataField, $style.dataFieldColumn]"
+    >
+      <div>{{ errMessage }}</div>
+      <button
+        @click="errMessage = null"
+        class="h-6 max-h-6 min-h-6 w-6 min-w-6 max-w-6"
+        :class="$style.button"
+      >
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
@@ -54,13 +53,15 @@ import {
   ref,
   shallowRef,
   watch,
+  inject,
 } from "vue";
 
-import Widget from "@/web/overlay/Widget.vue";
 import { WidgetSpec } from "@/web/overlay/interfaces";
 import { ColumnOpts, getHeader, LibraryWidget } from "./widget";
 import { Host } from "@/web/background/IPC";
 import { AppConfig } from "@/web/Config";
+import { openSettings } from "../panel/open-settings";
+import type { WidgetManager } from "../overlay/interfaces";
 import { useI18nNs } from "@/web/i18n";
 import SingleItemSession from "./SingleItemSession.vue";
 
@@ -133,7 +134,7 @@ export default defineComponent({
       };
     },
   } satisfies WidgetSpec,
-  components: { Widget, SingleItemSession },
+  components: { SingleItemSession },
   props: {
     config: {
       type: Object as PropType<LibraryWidget>,
@@ -141,6 +142,7 @@ export default defineComponent({
     },
   },
   setup(props) {
+    const wm = inject<WidgetManager>("wm")!;
     const libEnabled = computed(
       () => AppConfig().enableAlphas && AppConfig().alphas.includes("library"),
     );
@@ -195,6 +197,7 @@ export default defineComponent({
     const { t } = useI18nNs("library");
 
     return {
+      editSettings: () => openSettings(wm, props.config.wmId),
       t,
       startSession,
       endSession,

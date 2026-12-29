@@ -1,79 +1,63 @@
 <template>
-  <widget
-    :config="config"
-    :removable="false"
-    move-handles="corners"
-    v-slot="{ isMoving }"
-  >
-    <div
-      class="widget-default-style flex flex-col overflow-hidden text-gray-100"
-      :style="
-        Host.isElectron
-          ? 'width: min(64rem, 85vw); height: min(48rem, 80vh)'
-          : undefined
-      "
-    >
-      <div class="flex items-center gap-2 p-2">
-        <img src="/images/poeden.png" alt="PoEden" class="h-8 w-auto" />
-        <span class="text-base">{{ t(":temple") }}</span>
-        <button
-          v-if="Host.isElectron"
-          class="btn ml-2"
-          :disabled="state !== 'ready' || isReading"
-          @click="readScreen"
-        >
-          <i class="fas fa-camera"></i>
-          {{ t(isReading ? ":reading_screen" : ":read_screen") }}
-        </button>
-        <a
-          :href="PLANNER_URL"
-          target="_blank"
-          class="ml-auto text-xs text-gray-400 hover:text-gray-100"
-          >{{ t(":see_on_site") }} <i class="fas fa-external-link-alt"></i
-        ></a>
-      </div>
+  <div class="flex h-full flex-col">
+    <div class="flex items-center gap-2 pb-2">
+      <button
+        v-if="Host.isElectron"
+        class="btn py-2"
+        :disabled="state !== 'ready' || isReading"
+        @click="readScreen"
+      >
+        <i class="fas fa-camera"></i>
+        {{ t(isReading ? ":reading_screen" : ":read_screen") }}
+      </button>
+      <a
+        :href="PLANNER_URL"
+        target="_blank"
+        class="ml-auto text-xs text-gray-400 hover:text-gray-100"
+        >{{ t(":see_on_site") }} <i class="fas fa-external-link-alt"></i
+      ></a>
+    </div>
 
-      <template v-if="Host.isElectron">
-        <div v-if="reading" class="flex items-center gap-2 px-2 pb-2">
-          <p
-            :class="reading.isOk ? 'text-gray-300' : 'text-red-400'"
-            role="status"
-          >
-            {{ reading.text }}
-          </p>
-          <button v-if="previousTemple" class="btn" @click="undoReading">
-            {{ t(":undo_reading") }}
-          </button>
-        </div>
-        <div v-if="state === 'failed'" class="p-3 pt-0" role="alert">
-          <p class="mb-2 text-red-400">{{ t(":temple_failed") }}</p>
-          <button class="btn" @click="retry">{{ t(":retry") }}</button>
-        </div>
+    <template v-if="Host.isElectron">
+      <div v-if="reading" class="flex items-center gap-2 pb-2">
         <p
-          v-else-if="state === 'loading'"
-          class="px-3 text-gray-500"
+          :class="reading.isOk ? 'text-gray-300' : 'text-red-400'"
           role="status"
         >
-          {{ t("Loading...") }}
+          {{ reading.text }}
         </p>
-        <!-- While moving, the page would swallow the mouse events. -->
-        <webview
-          v-if="wasOpened && state !== 'failed'"
-          ref="view"
-          :src="PLANNER_URL"
-          :partition="PLANNER_PARTITION"
-          class="min-h-0 flex-1"
-          :class="{
-            'opacity-0': state === 'loading',
-            'pointer-events-none': isMoving,
-          }"
-          @dom-ready="handleReady"
-          @did-fail-load="handleFailLoad"
-          @did-navigate="handleNavigate"
-        />
-      </template>
-    </div>
-  </widget>
+        <button v-if="previousTemple" class="btn" @click="undoReading">
+          {{ t(":undo_reading") }}
+        </button>
+      </div>
+      <div v-if="state === 'failed'" class="p-3 pt-0" role="alert">
+        <p class="mb-2 text-red-400">{{ t(":temple_failed") }}</p>
+        <button class="btn" @click="retry">{{ t(":retry") }}</button>
+      </div>
+      <p
+        v-else-if="state === 'loading'"
+        class="px-3 text-gray-500"
+        role="status"
+      >
+        {{ t("Loading...") }}
+      </p>
+      <!-- While moving, the page would swallow the mouse events. -->
+      <webview
+        v-if="wasOpened && state !== 'failed'"
+        ref="view"
+        :src="PLANNER_URL"
+        :partition="PLANNER_PARTITION"
+        class="min-h-0 flex-1"
+        :class="{
+          'opacity-0': state === 'loading',
+          'pointer-events-none': isMoving,
+        }"
+        @dom-ready="handleReady"
+        @did-fail-load="handleFailLoad"
+        @did-navigate="handleNavigate"
+      />
+    </template>
+  </div>
 </template>
 
 <script lang="ts">
@@ -90,19 +74,17 @@ export default {
       wmWants: "hide",
       wmZorder: null,
       wmFlags: ["invisible-on-blur"],
-      anchor: { pos: "tl", x: 5, y: 16 },
     }),
   } satisfies WidgetSpec,
 };
 </script>
 
 <script setup lang="ts">
-import { inject, onUnmounted, shallowRef, watch } from "vue";
+import { inject, onUnmounted, shallowRef, watch, type Ref } from "vue";
 import type { TempleReadResult } from "@ipc/types";
 import { Host } from "@/web/background/IPC";
 import { useI18nNs } from "@/web/i18n";
 import type { WidgetManager } from "../overlay/interfaces";
-import Widget from "../overlay/Widget.vue";
 import {
   PLANNER_CSS,
   PLANNER_PARTITION,
@@ -123,6 +105,7 @@ interface WebviewElement extends HTMLElement {
 const props = defineProps<{ config: TempleWidget }>();
 
 const wm = inject<WidgetManager>("wm")!;
+const isMoving = inject<Ref<boolean>>("panel-is-moving")!;
 const { t } = useI18nNs("poeden");
 
 const view = shallowRef<WebviewElement | null>(null);
@@ -192,8 +175,12 @@ async function showReading(e: TempleReadResult) {
   if (e.status !== "ok") return { isOk: false, text: t(`:read_${e.status}`) };
   const previous = await loadTemple(e.temple);
   previousTemple.value = typeof previous === "string" ? previous : null;
-  const { tiles, hand } = e.temple;
-  let text = t(":read_ok", [Object.keys(tiles).length, hand.length]);
+  const { tiles, hand, medallions = [] } = e.temple;
+  let text = t(":read_ok", [
+    Object.keys(tiles).length,
+    hand.length,
+    medallions.length,
+  ]);
   if (e.uncertain.length) {
     text += " " + t(":read_uncertain", [e.uncertain.join(", ")]);
   }

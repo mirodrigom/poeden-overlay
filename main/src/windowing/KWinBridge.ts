@@ -18,10 +18,18 @@ export interface GameInfo {
   height: number;
 }
 
+export interface HotkeyPress {
+  shortcut: string;
+  /** Position of the mouse, in logical pixels */
+  x: number;
+  y: number;
+}
+
 export interface KWinBridge {
   on: ((event: "game", listener: (info: GameInfo) => void) => this) &
+    ((event: "hotkey", listener: (press: HotkeyPress) => void) => this) &
     ((
-      event: "overlay" | "other" | "closed" | "hotkey" | "lost",
+      event: "overlay" | "other" | "closed" | "lost",
       listener: () => void,
     ) => this);
 }
@@ -38,8 +46,8 @@ export class KWinBridge extends EventEmitter {
   private conn!: DBusConnection;
   private kwinName = "";
   private title = "";
-  private hotkey: string | null = null;
-  private wantedHotkey: string | null = null;
+  private hotkeys: string[] = [];
+  private wantedHotkeys: string[] = [];
   private queue: Promise<unknown> = Promise.resolve();
   private readonly dir = path.join(app.getPath("userData"), "apt-data", "kwin");
 
@@ -76,23 +84,26 @@ export class KWinBridge extends EventEmitter {
     );
   }
 
-  /** `null` gives the key back to the other apps */
-  async setHotkey(shortcut: string | null) {
-    this.wantedHotkey = shortcut;
+  /** The keys that are not in the list go back to the other apps. */
+  async setHotkeys(shortcuts: string[]) {
+    this.wantedHotkeys = shortcuts;
     await this.enqueue(async () => {
-      const wanted = this.wantedHotkey;
-      if (wanted === this.hotkey) return;
-      if (this.hotkey) await this.removeHotkey();
-      if (wanted) {
+      const wanted = this.wantedHotkeys;
+      if (wanted.join() === this.hotkeys.join()) return;
+      await this.removeHotkeys();
+      if (wanted.length) {
         await this.load(
           HOTKEY,
           hotkeyScript({
             service: this.conn.name,
-            action: actionName(wanted),
-            sequence: toQtSequence(wanted),
+            keys: wanted.map((shortcut) => ({
+              shortcut,
+              action: actionName(shortcut),
+              sequence: toQtSequence(shortcut),
+            })),
           }),
         );
-        this.hotkey = wanted;
+        this.hotkeys = wanted;
       }
     });
   }
@@ -104,9 +115,9 @@ export class KWinBridge extends EventEmitter {
   }
 
   async stop() {
-    this.wantedHotkey = null;
+    this.wantedHotkeys = [];
     await this.enqueue(async () => {
-      if (this.hotkey) await this.removeHotkey();
+      await this.removeHotkeys();
       await this.unload(FOCUS);
       await this.unload(TRACKER);
     });
@@ -114,20 +125,24 @@ export class KWinBridge extends EventEmitter {
     this.conn.close();
   }
 
-  private async removeHotkey() {
-    const action = actionName(this.hotkey!);
-    this.hotkey = null;
+  private async removeHotkeys() {
+    const { hotkeys } = this;
+    if (!hotkeys.length) return;
+    this.hotkeys = [];
     await this.unload(HOTKEY);
-    // Otherwise it stays in the shortcuts list of the system settings.
-    await this.conn
-      .call({
-        destination: "org.kde.kglobalaccel",
-        path: "/kglobalaccel",
-        interface: "org.kde.KGlobalAccel",
-        member: "unregister",
-        args: ["kwin", action],
-      })
-      .catch(() => {});
+    // Otherwise they stay in the shortcuts list of the system settings.
+    await Promise.allSettled(
+      hotkeys.map(
+        async (shortcut) =>
+          await this.conn.call({
+            destination: "org.kde.kglobalaccel",
+            path: "/kglobalaccel",
+            interface: "org.kde.KGlobalAccel",
+            member: "unregister",
+            args: ["kwin", actionName(shortcut)],
+          }),
+      ),
+    );
   }
 
   private async enqueue(task: () => Promise<void>): Promise<void> {
@@ -163,9 +178,9 @@ export class KWinBridge extends EventEmitter {
     const data = String(message.args?.[0] ?? "{}");
     if (message.member === "game") {
       this.emit("game", JSON.parse(data) as GameInfo);
-    } else if (
-      ["overlay", "other", "closed", "hotkey"].includes(message.member ?? "")
-    ) {
+    } else if (message.member === "hotkey") {
+      this.emit("hotkey", JSON.parse(data) as HotkeyPress);
+    } else if (["overlay", "other", "closed"].includes(message.member ?? "")) {
       this.emit(message.member!);
     }
   };

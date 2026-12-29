@@ -86,6 +86,11 @@ class HostTransport {
     return await window.fetch(`/poeden/${path}`, init);
   }
 
+  /** `path` is `<host>/<route>`; see main/src/trade.ts */
+  async tradeSite(path: string, init?: RequestInit): Promise<Response> {
+    return await window.fetch(`/trade-site/${path}`, init);
+  }
+
   get isElectron() {
     return navigator.userAgent.includes("Electron");
   }

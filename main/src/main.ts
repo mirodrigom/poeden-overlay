@@ -13,6 +13,7 @@ import { AppTray } from "./AppTray";
 import { OverlayVisibility } from "./windowing/OverlayVisibility";
 import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { PoedenApi } from "./poeden";
+import { TradeApi } from "./trade";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
 import { TempleReader } from "./temple/TempleReader";
@@ -69,6 +70,8 @@ let tray: AppTray;
     const appUpdater = new AppUpdater(eventPipe);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const _poedenApi = new PoedenApi(server, logger);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _tradeApi = new TradeApi(server, logger);
     const fileWriter = new FileWriter(eventPipe, logger);
     const gameLogWatcher = new GameLogWatcher(eventPipe, logger, fileWriter);
 

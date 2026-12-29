@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { isAllowedRoute, isOwnPage, isSingleWhisper } from "../src/rules.ts";
+import {
+  isAllowedRoute,
+  isOwnPage,
+  isSingleWhisper,
+  tradeTarget,
+} from "../src/rules.ts";
 
 const host = "127.0.0.1:4321";
 
@@ -18,6 +23,37 @@ test("only the PoEden routes the UI needs are reachable", () => {
     ["GET", "https://www.pathofexile.com/api/trade2/search"],
   ]) {
     assert.equal(isAllowedRoute(method, path), false, `${method} ${path}`);
+  }
+});
+
+const SITE = "www.pathofexile.com";
+const ID = "a1".repeat(32);
+
+test("only the three trade routes of a price check are reachable", () => {
+  assert.equal(
+    tradeTarget("POST", `${SITE}/search/poe2/Rise%20of%20the%20Abyssal`),
+    `https://${SITE}/api/trade2/search/poe2/Rise%20of%20the%20Abyssal`,
+  );
+  assert.ok(tradeTarget("POST", `${SITE}/exchange/poe2/Standard`));
+  assert.equal(
+    tradeTarget("GET", `${SITE}/fetch/${ID},${ID}?query=aBc1`),
+    `https://${SITE}/api/trade2/fetch/${ID},${ID}?query=aBc1`,
+  );
+  // The site puts the whole search in its id.
+  const long = `H4sIA_-${"x".repeat(400)}`;
+  assert.ok(tradeTarget("GET", `${SITE}/fetch/${ID}?query=${long}`));
+  for (const [method, path] of [
+    ["GET", `${SITE}/fetch/${ID}?query=a&b=c`],
+    ["GET", `${SITE}/search/poe2/Standard`],
+    ["POST", `${SITE}/whisper`],
+    ["POST", `${SITE}/search/poe2/../../../account`],
+    ["POST", `${SITE}/search/poe2/A?x=1`],
+    ["GET", `${SITE}/fetch/${ID}`],
+    ["GET", `${SITE}/fetch/${Array(11).fill(ID).join(",")}?query=a`],
+    ["POST", "evil.example/search/poe2/Standard"],
+    ["POST", `${SITE}@evil.example/search/poe2/Standard`],
+  ]) {
+    assert.equal(tradeTarget(method, path), null, `${method} ${path}`);
   }
 });
 
@@ -49,13 +85,14 @@ test("a whisper is exactly one message to one player", () => {
   }
 });
 
-test("the code never calls GGG's undocumented endpoints", () => {
+test("nothing else calls the trade site or other price services", () => {
   const roots = ["../src", "../../renderer/src"].map(
     (dir) => new URL(`${dir}/`, import.meta.url),
   );
   const offenders = roots.flatMap((root) =>
     readdirSync(root, { recursive: true })
       .filter((file) => /\.(ts|vue)$/.test(file))
+      .filter((file) => file !== "rules.ts")
       .filter((file) =>
         /\/api\/trade|exiledexchange2\.dev|poeprices\.info\/api/.test(
           readFileSync(new URL(file, root), "utf8"),

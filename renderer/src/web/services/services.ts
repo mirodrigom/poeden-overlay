@@ -11,6 +11,8 @@ export interface Service {
     currency: "chaos" | "divine" | "exalted";
   };
   mapOwner: "seller" | "buyer" | null;
+  /** Players who contacted anyone for this service in the last 30 days */
+  contacts?: number;
   seller: {
     region: string | null;
     vouches: number;
@@ -67,6 +69,37 @@ export function groupOf(service: Service): Exclude<ServiceGroup, "all"> {
     default:
       return section;
   }
+}
+
+/** Services with the same title, such as all the ones of one boss */
+export interface ServiceType {
+  title: string;
+  contacts: number;
+  services: Service[];
+}
+
+/** Keeps the order of `services`, also between types. */
+export function byType(services: readonly Service[]): ServiceType[] {
+  const types = new Map<string, ServiceType>();
+  for (const service of services) {
+    const { title, contacts = 0 } = service;
+    const type = types.get(title);
+    if (type) type.services.push(service);
+    else types.set(title, { title, contacts, services: [service] });
+  }
+  return [...types.values()];
+}
+
+const MAX_POPULAR = 8;
+/** One curious player does not make a service popular. */
+const MIN_CONTACTS = 2;
+
+/** The most searched first */
+export function popularTypes(types: readonly ServiceType[]): ServiceType[] {
+  return types
+    .filter(({ contacts }) => contacts >= MIN_CONTACTS)
+    .sort((a, b) => b.contacts - a.contacts)
+    .slice(0, MAX_POPULAR);
 }
 
 export function priceInDivines(

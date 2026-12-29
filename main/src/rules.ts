@@ -2,10 +2,7 @@ import type { IncomingHttpHeaders } from "http";
 
 /** What this app is allowed to do, without dependencies so it can be tested. */
 
-/**
- * PoEden routes the UI can call. GGG forbids using undocumented endpoints of
- * their website, so pathofexile.com must never be reachable from here.
- */
+/** PoEden routes the UI can call. */
 const ROUTES: Array<{ method: string; path: RegExp }> = [
   { method: "GET", path: /^(leagues|prices|services)$/ },
   { method: "POST", path: /^services\/[\w-]{1,64}\/contact$/ },
@@ -15,6 +12,29 @@ export function isAllowedRoute(method: string, apiPath: string): boolean {
   return ROUTES.some(
     (route) => route.method === method && route.path.test(apiPath),
   );
+}
+
+const TRADE_HOSTS =
+  /^((www|ru|jp|de|es|br|fr|th)\.pathofexile\.com|pathofexile\.tw|poe\.kakaogames\.com)$/;
+const TRADE_ROUTES = [
+  { method: "POST", path: /^(search|exchange)\/poe2\/[\w%.()'~!*-]{1,200}$/ },
+  { method: "GET", path: /^fetch\/[0-9a-f]{64}(,[0-9a-f]{64}){0,9}$/ },
+];
+
+/**
+ * Address in the trade site for `<host>/<route>`, or `null` if it is not one
+ * of the three that a price check needs: search, exchange and fetch.
+ */
+export function tradeTarget(method: string, url: string): string | null {
+  const [, host, path, query] = /^([^/]+)\/([^?]+)(?:\?(.*))?$/.exec(url) ?? [];
+  if (!host || !TRADE_HOSTS.test(host)) return null;
+  const isRoute = TRADE_ROUTES.some(
+    (route) => route.method === method && route.path.test(path),
+  );
+  if (!isRoute) return null;
+  const isFetch = method === "GET";
+  if (isFetch ? !/^query=[\w-]{1,4096}$/.test(query ?? "") : query) return null;
+  return `https://${host}/api/trade2/${path}${isFetch ? `?${query}` : ""}`;
 }
 
 /**

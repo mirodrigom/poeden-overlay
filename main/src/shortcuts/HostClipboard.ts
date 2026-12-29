@@ -1,4 +1,6 @@
 import { clipboard, Clipboard } from "electron";
+import { setTimeout as setTimeoutAsync } from "timers/promises";
+import type { WaylandInput } from "./WaylandInput";
 import type { Logger } from "../RemoteLogger";
 
 const POLL_DELAY = 48;
@@ -9,6 +11,11 @@ const POLL_LIMIT = 500;
 // If game lagged for some reason, it will read
 // wrong content (= restored clipboard, potentially containing password).
 const RESTORE_AFTER = 120;
+
+/** The game asks for the text through more programs on Wayland. */
+const WAYLAND_RESTORE_AFTER = 300;
+const WAYLAND_POLLS = 14;
+const WAYLAND_RETRY_AT = 6;
 
 export class HostClipboard {
   private pollPromise?: Promise<string>;
@@ -80,6 +87,33 @@ export class HostClipboard {
     });
 
     return await this.pollPromise;
+  }
+
+  /** Copies the item under the mouse. `null` if there is none. */
+  async copyItemOnWayland(input: WaylandInput): Promise<string | null> {
+    const textBefore = await input.readText();
+    const marker = `__EE2_FORCE_EMPTY_${Date.now()}`;
+    await input.writeText(marker);
+    let text = "";
+    for (let i = 0; i < WAYLAND_POLLS && !isPoeItem(text); i++) {
+      // The first one can be lost while the hotkey is still down.
+      if (i === 0 || i === WAYLAND_RETRY_AT) await input.tap("Ctrl", "C");
+      await setTimeoutAsync(POLL_DELAY);
+      text = await input.readText();
+    }
+    const isItem = Boolean(isPoeItem(text));
+    if (isItem ? this.shouldRestore : text === marker) {
+      await input.writeText(textBefore);
+    }
+    return isItem ? text : null;
+  }
+
+  async restoreAfterOnWayland(input: WaylandInput, task: () => Promise<void>) {
+    const textBefore = await input.readText();
+    await task();
+    if (!this.shouldRestore) return;
+    await setTimeoutAsync(WAYLAND_RESTORE_AFTER);
+    await input.writeText(textBefore);
   }
 
   // when `shouldRestore` is false, this function continues

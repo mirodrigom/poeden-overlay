@@ -27,11 +27,7 @@ export function tradeTag(item: ParsedItem): string | undefined {
   return item.info.tradeTag;
 }
 
-/**
- * Opens the official trade site with the search filled in, for the player to
- * see there. Listings are not read from here: GGG does not allow other
- * programs to use the endpoints of that site.
- */
+/** The same search on the official trade site */
 export function tradeSiteLink(
   page: "search" | "exchange",
   league: string,
@@ -39,4 +35,28 @@ export function tradeSiteLink(
 ): string {
   const q = encodeURIComponent(JSON.stringify(query));
   return `https://${poeWebApi()}/trade2/${page}/poe2/${encodeURIComponent(league)}?q=${q}`;
+}
+
+/**
+ * After signing in, the site forgets the search and can end in the trade of
+ * PoE1. Tells when to open the search again; one per opened link.
+ */
+export function createSearchKeeper() {
+  let isSigningIn = false;
+  let wasReopened = false;
+  return function shouldReopen(url: string): boolean {
+    const { hostname, pathname } = new URL(url);
+    // Steam and the others that can sign in
+    if (!/(^|\.)pathofexile\.(com|tw)$/.test(hostname)) return false;
+    if (/^\/(login|account)(\/|$)/.test(pathname)) {
+      isSigningIn = true;
+      wasReopened = false;
+      return false;
+    }
+    const isPoe1 = /^\/trade(\/|$)/.test(pathname);
+    if (wasReopened || !(isSigningIn || isPoe1)) return false;
+    isSigningIn = false;
+    wasReopened = true;
+    return true;
+  };
 }

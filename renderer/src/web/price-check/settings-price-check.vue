@@ -107,12 +107,12 @@
       />
     </div>
 
-    <div class="mb-4" :class="{ 'rounded bg-orange-600 p-2': builtinBrowser }">
-      <ui-checkbox v-model="builtinBrowser">{{
-        t(":enable_browser")
+    <div class="mb-4">
+      <ui-checkbox v-model="tradeInOverlay">{{
+        t("poeden.trade_in_overlay")
       }}</ui-checkbox>
-      <div v-if="builtinBrowser" class="mt-1">
-        {{ t(":builtin_browser_warning") }}
+      <div class="mt-1 text-gray-500">
+        {{ t("poeden.trade_in_overlay_help") }}
       </div>
     </div>
     <ui-collapsable :title="t(':warn_advanced')" :start-open="false">
@@ -213,9 +213,9 @@ export default defineComponent({
         "activateStockFilter",
       ),
       showCursor: configModelValue(() => configWidget.value, "showCursor"),
-      builtinBrowser: configModelValue(
+      tradeInOverlay: configModelValue(
         () => configWidget.value,
-        "builtinBrowser",
+        "tradeInOverlay",
       ),
       coreCurrency: configModelValue(() => configWidget.value, "coreCurrency"),
       searchStatRange: computed<number>({

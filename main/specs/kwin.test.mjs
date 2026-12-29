@@ -5,6 +5,7 @@ import {
   encodeMessage,
   METHOD_CALL,
   METHOD_RETURN,
+  SIGNAL,
   socketPath,
 } from "../src/windowing/dbus.ts";
 import {
@@ -49,6 +50,33 @@ test("a message that arrives in pieces waits for the rest", () => {
   assert.deepEqual(decodeMessage(all.subarray(size)).message.args, ["x"]);
 });
 
+test("options and the answers of the portal are understood", () => {
+  const sent = encodeMessage({
+    type: METHOD_CALL,
+    serial: 3,
+    types: ["o", "a{sv}", "i", "u"],
+    args: [
+      "/session",
+      { token: ["s", "ñ"], types: ["u", 1], odd: ["s", ""], on: ["b", true] },
+      -46,
+      1,
+    ],
+  });
+  assert.deepEqual(decodeMessage(sent).message.args, [
+    "/session",
+    { token: "ñ", types: 1, odd: "", on: true },
+    -46,
+    1,
+  ]);
+  const empty = encodeMessage({
+    type: SIGNAL,
+    serial: 4,
+    types: ["u", "a{sv}", "s"],
+    args: [0, {}, "end"],
+  });
+  assert.deepEqual(decodeMessage(empty).message.args, [0, {}, "end"]);
+});
+
 test("the session address is understood", () => {
   assert.equal(
     socketPath("unix:path=/run/user/1000/bus"),
@@ -71,7 +99,10 @@ test("scripts are valid and a title cannot inject code", () => {
   for (const source of [
     trackerScript({ service: ":1.2", title, pid: 1 }),
     focusGameScript(title),
-    hotkeyScript({ service: ":1.2", action: title, sequence: "F5" }),
+    hotkeyScript({
+      service: ":1.2",
+      keys: [{ shortcut: "F5", action: title, sequence: "F5" }],
+    }),
   ]) {
     assert.doesNotThrow(() => new Function(source));
     assert.ok(source.includes(JSON.stringify(title)));

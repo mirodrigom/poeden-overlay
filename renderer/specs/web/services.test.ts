@@ -4,9 +4,11 @@ import { Host } from "@/web/background/IPC";
 import { existsSync } from "node:fs";
 import { bySection, lookOf } from "@/web/services/catalog";
 import {
+  byType,
   contactSeller,
   fetchServices,
   groupOf,
+  popularTypes,
   priceInDivines,
   selectServices,
   type Service,
@@ -75,6 +77,31 @@ describe("groupOf", () => {
     const title = "4th Ascendancy carry";
     expect(groupOf(service("a", { category, title }))).toBe("ascendancy");
     expect(groupOf(service("b", { category, title: "1-60" }))).toBe("leveling");
+  });
+});
+
+describe("the most searched", () => {
+  const list = [
+    service("a", { title: "Xesht", contacts: 3 }),
+    service("b", { title: "Leech XP", contacts: 1 }),
+    service("c", { title: "The Bodach", contacts: 9 }),
+    service("d", { title: "Xesht", contacts: 3 }),
+    // From a PoEden that does not count them yet
+    service("e", { title: "Simulacrum" }),
+  ];
+
+  it("joins the offers of one service", () => {
+    expect(byType(list).map((x) => [x.title, ids(x.services)])).toEqual([
+      ["Xesht", ["a", "d"]],
+      ["Leech XP", ["b"]],
+      ["The Bodach", ["c"]],
+      ["Simulacrum", ["e"]],
+    ]);
+  });
+
+  it("puts first what more players asked for, without the odd one", () => {
+    const titles = popularTypes(byType(list)).map((x) => x.title);
+    expect(titles).toEqual(["The Bodach", "Xesht"]);
   });
 });
 

@@ -10,7 +10,7 @@
       :style="{ background: overlayBackground }"
       @click="handleBackgroundClick"
     ></div>
-    <template v-for="widget of widgets" :key="widget.wmId">
+    <template v-for="widget of windows" :key="widget.wmId">
       <component
         v-show="isVisible(widget.wmId)"
         :config="widget"
@@ -29,6 +29,7 @@
         right: 0;
       "
       >{{ logs }}</pre>
+    <held-cheat-sheet />
     <loading-animation />
     <div
       v-if="showEditingNotification"
@@ -72,6 +73,10 @@ import { Widget, WidgetManager } from "./interfaces";
 import { registry } from "./widget-registry.js";
 import { AppConfig, saveConfig, pushHostConfig } from "@/web/Config";
 import LoadingAnimation from "./LoadingAnimation.vue";
+import HeldCheatSheet from "../panel/HeldCheatSheet.vue";
+import { useHeldCheatSheet } from "../panel/cheat-sheets";
+import { tabOf } from "../panel/tabs";
+import type { PanelWidget } from "./widgets";
 // ---
 import { usePoeninja } from "@/web/background/Prices";
 import { useLeagues } from "@/web/background/Leagues";
@@ -84,6 +89,7 @@ type WMID = Widget["wmId"];
 export default defineComponent({
   components: {
     LoadingAnimation,
+    HeldCheatSheet,
     DevWidget,
   },
   setup() {
@@ -101,6 +107,19 @@ export default defineComponent({
     const gameFocused = shallowRef(false);
     const hideUI = shallowRef(false);
     const showEditingNotification = shallowRef(false);
+    const isHiddenInGame = shallowRef(false);
+    const heldCheatSheet = useHeldCheatSheet(active);
+
+    watch(
+      () => AppConfig().windowOpacity,
+      (opacity) => {
+        document.documentElement.style.setProperty(
+          "--window-alpha",
+          String(opacity / 100),
+        );
+      },
+      { immediate: true },
+    );
 
     watch(active, (active) => {
       if (active) {
@@ -116,6 +135,13 @@ export default defineComponent({
         AppConfig().widgets = value;
       },
     });
+
+    /** The ones with a window of their own: the panel hosts the others */
+    const windows = computed(() =>
+      widgets.value.filter(
+        (w) => !tabOf(w.wmType) && registry.getWidgetComponent(w.wmType),
+      ),
+    );
 
     window.addEventListener("blur", () => {
       nextTick(() => {
@@ -139,6 +165,7 @@ export default defineComponent({
     Host.onEvent("MAIN->OVERLAY::focus-change", (state) => {
       active.value = state.overlay;
       gameFocused.value = state.game;
+      isHiddenInGame.value = state.isHiddenInGame;
 
       if (active.value === false) {
         for (const w of widgets.value) {
@@ -198,6 +225,12 @@ export default defineComponent({
     })();
 
     function show(wmId: WMID) {
+      const tab = tabOf(widgets.value.find((_) => _.wmId === wmId)!.wmType);
+      if (tab) {
+        const panel = AppConfig<PanelWidget>("panel")!;
+        panel.tab = tab;
+        wmId = panel.wmId;
+      }
       bringToTop(wmId);
       const topmostWidget = topmostOrExclusiveWidget.value;
       if (topmostWidget.wmZorder === "exclusive") {
@@ -264,7 +297,7 @@ export default defineComponent({
         showExclusive = undefined;
       }
 
-      return AppConfig().widgets.map((w) => ({
+      return windows.value.map((w) => ({
         wmId: w.wmId,
         isVisible: hideUI.value
           ? active.value &&
@@ -283,6 +316,7 @@ export default defineComponent({
       if (active.value) return true;
       if (showEditingNotification.value) return true;
       if (AppConfig().logKeys) return true;
+      if (heldCheatSheet.value) return true;
 
       return visibilityState.value.some((w) => w.isVisible);
     });
@@ -301,7 +335,7 @@ export default defineComponent({
     );
 
     const topmostWidget = computed<Widget>(() => {
-      // guaranteed to always exist because of the 'widget-menu'
+      // guaranteed to always exist because of the panel
       return AppConfig()
         .widgets.filter((w) => w.wmZorder !== "exclusive" && w.wmZorder != null)
         .sort((a, b) => (b.wmZorder as number) - (a.wmZorder as number))[0];
@@ -342,6 +376,7 @@ export default defineComponent({
       poePanelWidth,
       size,
       active,
+      isHiddenInGame,
       widgets: computed(() => AppConfig().widgets),
       show,
       hide,
@@ -400,7 +435,7 @@ export default defineComponent({
       t,
       poePanelWidth,
       overlayBackground,
-      widgets: computed(() => AppConfig().widgets),
+      windows,
       handleBackgroundClick,
       isVisible,
       overlayKey: computed(() => AppConfig().overlayKey),

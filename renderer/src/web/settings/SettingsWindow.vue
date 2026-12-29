@@ -137,9 +137,7 @@ import SettingsHelp from "./help.vue";
 import SettingsDebug from "./debug.vue";
 import SettingsMaps from "../map-check/settings-maps.vue";
 import SettingsStashSearch from "../stash-search/stash-search-editor.vue";
-import SettingsStopwatch from "../stopwatch/settings-stopwatch.vue";
 import SettingsItemSearch from "../item-search/settings-item-search.vue";
-import SettingsLeveling from "../leveling/settings-leveling.vue";
 import SettingsPoeden from "../services/settings-poeden.vue";
 import SettingsLibrary from "../library/settings-library.vue";
 import { disableWidget, enableWidget, findWidget } from "./utils";
@@ -242,26 +240,6 @@ export default defineComponent({
     );
 
     watch(
-      // any widget that requires client log
-      () => configClone.value?.readClientLog,
-      (curr, prev) => {
-        if (curr === prev || curr === undefined) return;
-        const xpTracker = findWidget("experience-tracker", configClone.value!);
-        if (curr) {
-          // Show widgets requiring this setting
-          if (xpTracker) {
-            enableWidget(xpTracker);
-          }
-        } else {
-          // Hide widgets requiring this setting
-          if (xpTracker) {
-            disableWidget(xpTracker);
-          }
-        }
-      },
-    );
-
-    watch(
       () =>
         configClone.value?.enableAlphas &&
         configClone.value?.alphas.includes("library"),
@@ -339,8 +317,6 @@ function menuByType(type?: string) {
   switch (type) {
     case "stash-search":
       return [[SettingsStashSearch]];
-    case "timer":
-      return [[SettingsStopwatch]];
     case "item-check":
       return [[SettingsItemcheck, SettingsMaps]];
     case "price-check":
@@ -355,7 +331,6 @@ function menuByType(type?: string) {
         [SettingsHotkeys, SettingsChat],
         [SettingsGeneral],
         [SettingsPricecheck, SettingsMaps, SettingsItemcheck],
-        [SettingsLeveling],
         [SettingsHelp, SettingsDebug, SettingsAbout],
       ];
   }

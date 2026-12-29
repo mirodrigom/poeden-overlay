@@ -1,32 +1,46 @@
 <template>
-  <Widget :config="config" move-handles="corners" :inline-edit="false">
-    <div
-      class="widget-default-style flex min-h-0 flex-col overflow-y-auto p-1"
-      style="min-width: 5rem"
-    >
-      <div class="flex items-center justify-between gap-4 p-1 text-gray-100">
-        <span class="truncate">{{ config.wmTitle || "Untitled" }}</span>
-        <ui-toggle v-if="hasHotkeys" v-model="config.enableHotkeys">{{
-          t("stash_search.enable_keys")
-        }}</ui-toggle>
-      </div>
-      <div class="flex min-h-0 flex-col gap-y-1 overflow-y-auto">
-        <button
-          v-for="entry in config.entries"
-          :key="entry.id"
-          @click="stashSearch(entry.text)"
-          :class="$style.searchBtn"
-        >
-          <span>{{ entry.name || entry.text }}</span>
-          <span
-            v-if="entry.hotkey && config.enableHotkeys"
-            :class="$style.hotkey"
-            >{{ entry.hotkey }}</span
-          >
-        </button>
-      </div>
+  <div class="flex shrink-0 flex-col">
+    <div class="flex items-center gap-2 text-gray-100">
+      <span class="truncate">{{ config.wmTitle || "Untitled" }}</span>
+      <ui-toggle v-if="hasHotkeys" v-model="config.enableHotkeys">{{
+        t("stash_search.enable_keys")
+      }}</ui-toggle>
+      <button
+        class="btn-icon ml-auto h-8 w-8"
+        :aria-label="t('panel.edit')"
+        :title="t('panel.edit')"
+        @click="openSettings(wm, config.wmId)"
+      >
+        <i class="fas fa-pen"></i>
+      </button>
+      <button
+        class="btn-icon h-8"
+        :class="isRemoving ? 'px-2 text-red-400' : 'w-8'"
+        :aria-label="t('panel.remove')"
+        :title="t('panel.remove')"
+        @click="isRemoving ? wm.remove(config.wmId) : (isRemoving = true)"
+        @blur="isRemoving = false"
+      >
+        <template v-if="isRemoving">{{ t("panel.remove_sure") }}</template>
+        <i v-else class="fas fa-trash"></i>
+      </button>
     </div>
-  </Widget>
+    <div class="flex min-h-0 flex-col gap-y-1 overflow-y-auto">
+      <button
+        v-for="entry in config.entries"
+        :key="entry.id"
+        @click="stashSearch(entry.text)"
+        :class="$style.searchBtn"
+      >
+        <span>{{ entry.name || entry.text }}</span>
+        <span
+          v-if="entry.hotkey && config.enableHotkeys"
+          :class="$style.hotkey"
+          >{{ entry.hotkey }}</span
+        >
+      </button>
+    </div>
+  </div>
 </template>
 
 <script lang="ts">
@@ -94,13 +108,13 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { inject, computed, watch } from "vue";
+import { inject, computed, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { MainProcess } from "@/web/background/IPC";
 import { pushHostConfig } from "@/web/Config";
 import type { WidgetManager } from "../overlay/interfaces.js";
 
-import Widget from "../overlay/Widget.vue";
+import { openSettings } from "../panel/open-settings";
 import UiToggle from "@/web/ui/UiToggle.vue";
 
 const props = defineProps<{
@@ -108,6 +122,7 @@ const props = defineProps<{
 }>();
 
 const wm = inject<WidgetManager>("wm")!;
+const isRemoving = shallowRef(false);
 
 if (props.config.wmFlags[0] === "uninitialized") {
   props.config.wmFlags = ["invisible-on-blur"];

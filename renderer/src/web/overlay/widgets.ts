@@ -1,3 +1,5 @@
+import type { PanelTab } from "../panel/tabs";
+
 export interface Widget {
   wmId: number;
   wmType: string;
@@ -30,9 +32,14 @@ export interface Anchor {
   y: number;
 }
 
-export interface WidgetMenu extends Widget {
-  anchor: Anchor;
-  alwaysShow: boolean;
+export interface PanelWidget extends Widget {
+  /** Top left corner, in % of the window */
+  anchor: Pick<Anchor, "x" | "y">;
+  tab: PanelTab;
+  /** Shown over the game while this key is down */
+  cheatSheetKey: string | null;
+  /** `url` of the image in use */
+  cheatSheet: string | null;
 }
 
 export interface PriceCheckWidget extends Widget {
@@ -49,7 +56,8 @@ export interface PriceCheckWidget extends Widget {
   activateStockFilter: boolean;
   showCursor: boolean;
   requestPricePrediction: boolean;
-  builtinBrowser: boolean;
+  /** Shows the official trade site next to the stats of rare items */
+  tradeInOverlay: boolean;
   defaultAllSelected: boolean;
   itemHoverTooltip: "off" | "keybind" | "always";
   alwaysShowTier: boolean;
@@ -64,34 +72,17 @@ export interface PriceCheckWidget extends Widget {
   showItemCheck: boolean;
 }
 
-export interface StopwatchWidget extends Widget {
-  anchor: Anchor;
-  toggleKey: string | null;
-  resetKey: string | null;
-}
+export type ServicesWidget = Widget;
 
-export interface ServicesWidget extends Widget {
-  anchor: Anchor;
-}
-
-export interface TempleWidget extends Widget {
-  anchor: Anchor;
-}
+export type TempleWidget = Widget;
 
 export interface DelveGridWidget extends Widget {
   toggleKey: string | null;
 }
 
 export interface ImageStripWidget extends Widget {
-  anchor: Anchor;
   images: Array<{
     id: number;
     url: string;
   }>;
-}
-
-export interface NotepadWidget extends Widget {
-  anchor: Anchor;
-  notepadBody: string;
-  notepadSize: 0 | 1 | 2;
 }
