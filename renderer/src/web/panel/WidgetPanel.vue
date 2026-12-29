@@ -1,7 +1,13 @@
 <template>
   <section
     ref="root"
-    :class="[$style.panel, { [$style.large]: tab === 'temple' }]"
+    :class="[
+      $style.panel,
+      {
+        [$style.large]: tab === 'temple',
+        [$style.whole]: Host.isPanelWindow,
+      },
+    ]"
     :style="{ '--x': `${config.anchor.x}%`, '--y': `${config.anchor.y}%` }"
     aria-label="PoEden"
   >
@@ -187,7 +193,7 @@ const isMoving = shallowRef(false);
 provide("panel-is-moving", isMoving);
 
 function startMove(e: MouseEvent) {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || Host.isPanelWindow) return;
   const box = root.value!.getBoundingClientRect();
   const [dx, dy] = [e.clientX - box.x, e.clientY - box.y];
   const toPercent = (px: number, size: number, max: number) =>
@@ -227,6 +233,22 @@ function startMove(e: MouseEvent) {
   &.large {
     --w: min(76rem, 94vw);
     --h: min(54rem, 92vh);
+  }
+}
+
+/* In a window of its own there is nothing behind it. */
+.whole {
+  @apply rounded-none border-0;
+  inset: 0;
+  width: auto;
+  height: auto;
+
+  .background {
+    opacity: 1;
+  }
+
+  .header {
+    @apply cursor-default;
   }
 }
 

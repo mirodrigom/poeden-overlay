@@ -13,6 +13,8 @@ class HostTransport {
   logs = shallowRef("");
   version = shallowRef("0.0.00000");
   updateInfo = shallowRef<UpdateInfo>({ state: "initial" });
+  /** Title of the game that the app looks for since it started */
+  trackedTitle?: string;
 
   async init() {
     this.onEvent("MAIN->CLIENT::log-entry", (entry) => {
@@ -68,6 +70,7 @@ class HostTransport {
     // TODO: refactor this
     this.version.value = config.version;
     this.updateInfo.value = config.updater;
+    this.trackedTitle = config.trackedTitle;
     return config.contents;
   }
 
@@ -89,6 +92,11 @@ class HostTransport {
   /** `path` is `<host>/<route>`; see main/src/trade.ts */
   async tradeSite(path: string, init?: RequestInit): Promise<Response> {
     return await window.fetch(`/trade-site/${path}`, init);
+  }
+
+  /** The window of the app for using the panel without the game */
+  get isPanelWindow() {
+    return window.location.hash === "#window";
   }
 
   get isElectron() {

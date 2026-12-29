@@ -10,7 +10,8 @@ import { GameWindow } from "./windowing/GameWindow";
 import { OverlayWindow } from "./windowing/OverlayWindow";
 import { Shortcuts } from "./shortcuts/Shortcuts";
 import { AppUpdater } from "./AppUpdater";
-import { AppTray } from "./AppTray";
+import { AppTray, OPEN_PANEL_ARG } from "./AppTray";
+import { PanelWindow } from "./windowing/PanelWindow";
 import { OverlayVisibility } from "./windowing/OverlayVisibility";
 import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { PoedenApi } from "./poeden";
@@ -23,7 +24,8 @@ import { installLauncher } from "./linux-launcher";
 // After an update on Linux, this copy starts while the old one still closes.
 const waitUntil =
   Date.now() + (process.env.APPIMAGE_SILENT_INSTALL ? 15_000 : 0);
-while (!app.requestSingleInstanceLock()) {
+const isUpdated = Boolean(process.env.APPIMAGE_SILENT_INSTALL);
+while (!app.requestSingleInstanceLock({ isUpdated })) {
   if (Date.now() >= waitUntil) {
     app.exit();
     break;
@@ -77,9 +79,20 @@ let tray: AppTray;
   }
 
   app.on("ready", async () => {
-    tray = new AppTray(eventPipe);
     const logger = new Logger(eventPipe);
     const poeWindow = new GameWindow();
+    const panel = new PanelWindow(poeWindow);
+    tray = new AppTray(eventPipe, panel);
+    // Opening the app again, for example from its icon
+    app.on("second-instance", (_e, _argv, _dir, data) => {
+      // This one only waits for the app to close.
+      if ((data as { isUpdated?: boolean } | null)?.isUpdated) return;
+      panel.open();
+    });
+    if (process.argv.includes("--no-overlay")) {
+      // Then the panel is the only window, and closing it must not quit.
+      app.on("window-all-closed", () => {});
+    }
     const appUpdater = new AppUpdater(eventPipe, logger);
     tray.watchUpdates(appUpdater);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -155,17 +168,22 @@ let tray: AppTray;
             shortcuts.updateDelay(cfg.initialDelay);
             gameLogWatcher.restart(cfg.clientLog ?? "", cfg.readClientLog);
             appUpdater.checkAtStartup();
-            tray.overlayKey = cfg.overlayKey;
             fileWriter.restart(cfg.libraryAlpha, cfg.libraryOutputPath);
           },
         );
         uIOhook.start();
         console.log("uIOhook started");
-        const port = await startServer(appUpdater, logger);
+        const port = await startServer(
+          appUpdater,
+          logger,
+          () => overlay.trackedTitle,
+        );
         // TODO: move up (currently crashes)
         logger.write(`info ${os.type()} ${os.release} / v${app.getVersion()}`);
         overlay.loadAppPage(port);
         tray.serverPort = port;
+        panel.setPort(port);
+        if (process.argv.includes(OPEN_PANEL_ARG)) panel.open();
       },
       // fixes(linux): window is black instead of transparent
       process.platform === "linux" ? 1000 : 0,

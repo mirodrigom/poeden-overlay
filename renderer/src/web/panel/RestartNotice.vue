@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="Host.isElectron && title !== startedWith"
+    v-if="(Host.isElectron || Host.isPanelWindow) && title !== startedWith"
     class="relative flex items-center gap-3 border-b border-gray-700 bg-gold-700/20 px-4 py-2 text-gray-100"
     role="status"
   >
@@ -17,8 +17,8 @@ import { AppConfig, saveConfig } from "../Config";
 
 const { t } = useI18nNs("panel");
 // The app keeps looking for the window that had this title when it started,
-// which is when the panel is mounted.
-const startedWith = AppConfig().windowTitle;
+// which is when the panel of the overlay is mounted.
+const startedWith = Host.trackedTitle ?? AppConfig().windowTitle;
 const title = computed(() => AppConfig().windowTitle);
 
 function restart() {

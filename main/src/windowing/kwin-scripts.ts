@@ -1,5 +1,8 @@
 /** Scripts that run inside KWin. They cannot use anything from this app. */
 
+/** Of the window for using the panel without the game */
+export const PANEL_WINDOW_TITLE = "PoEden";
+
 export interface TrackerOptions {
   /** Unique D-Bus name of this app */
   service: string;
@@ -21,10 +24,11 @@ function isGame(w) {
  * keyboard to those, and it is hidden while playing.
  */
 export function trackerScript(opts: TrackerOptions): string {
-  return `const CFG = ${JSON.stringify(opts)};
+  return `const CFG = ${JSON.stringify({ ...opts, panel: PANEL_WINDOW_TITLE })};
 ${IS_GAME}
 function isOverlay(w) {
-  return !!w && w.managed && w.normalWindow && w.pid === CFG.pid;
+  return !!w && w.managed && w.normalWindow && w.pid === CFG.pid &&
+    String(w.caption).replace(/ <\\d+>$/, "") !== CFG.panel;
 }
 function send(event, data) {
   callDBus(CFG.service, "/", "com.poeden.Overlay", event, JSON.stringify(data || {}));

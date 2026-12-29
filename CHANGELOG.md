@@ -6,6 +6,8 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 - **Item prices in Path of Exile 1**: `Ctrl + D` works in both games. The game has to be in English, Russian, Korean or Traditional Chinese.
 - **Exchange rate in Path of Exile 1**: it shows even when PoEden has no price for the Divine Orb itself.
+- **Without the game**: click the icon in the system tray, or open the app again, and the panel opens in a window. It closes when you go to the game.
+- **Services**: they refresh every time you open the panel on that tab. On the other tabs, they are not asked for.
 
 ## 0.2.0 (2026-12-29)
 

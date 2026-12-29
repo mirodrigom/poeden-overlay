@@ -80,6 +80,8 @@ export type UpdateInfo =
 export interface HostState {
   contents: string | null;
   version: string;
+  /** Title of the game that the app looks for since it started */
+  trackedTitle?: string;
   updater: UpdateInfo;
 }
 

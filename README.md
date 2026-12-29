@@ -38,6 +38,8 @@
 
 The items of Path of Exile 1 are read with the game in English, Russian, Korean or Traditional Chinese.
 
+Without the game, click the icon in the system tray, or open the app again: the same panel opens in a window. It closes when you go to the game.
+
 ## Requirements
 
 | | Windows | Linux |
