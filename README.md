@@ -15,6 +15,8 @@
 [![Build](https://github.com/mirodrigom/poeden-overlay/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/mirodrigom/poeden-overlay/actions/workflows/main.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
+**Something fails?** [Report it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=bug.yml) · **An idea?** [Suggest it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=idea.yml)
+
 [What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
 
 <img src="./docs/images/services.png" width="720" alt="Panel with the most searched services, their offers and prices. One offer shows the message for its seller.">
@@ -63,16 +65,29 @@ The app does not update itself: download the new version from the links above.
 
 ## Report a problem
 
-[**Open an issue**](https://github.com/mirodrigom/poeden-overlay/issues/new/choose) and choose a form. Search the [open ones](https://github.com/mirodrigom/poeden-overlay/issues) first: yours may be there.
+Reports are how this gets fixed. You need a GitHub account and about two minutes:
 
-| For | Include |
-| --- | --- |
-| 🐞 **Something fails** | The version, your system, what you did, what happened and the logs of **Settings → Advanced** |
-| 💰 **An item is read wrong** | The text of the item: `Ctrl + C` over it in the game, then paste it |
-| 🏛️ **Read screen is wrong** | A full screenshot of the Temple Console, without cropping |
-| 💡 **An idea** | What you want to do, more than how |
+1. **[Search the open issues](https://github.com/mirodrigom/poeden-overlay/issues)**. If yours is there, add a comment with your system instead of a new one.
+2. **Pick a form:**
 
-Never paste your API key or the cookies of the trade site. To send code, read [CONTRIBUTING.md](./CONTRIBUTING.md). For a security problem, use a [private report](https://github.com/mirodrigom/poeden-overlay/security/advisories/new) and not an issue.
+   [![Something fails](https://img.shields.io/badge/🐞_Something_fails-Report_it-d73a4a?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/issues/new?template=bug.yml)
+   [![An idea](https://img.shields.io/badge/💡_An_idea-Suggest_it-2ea043?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/issues/new?template=idea.yml)
+
+3. **Fill it in.** What helps most depends on the problem:
+
+   | Problem | Include |
+   | --- | --- |
+   | It does not open, or a key does nothing | The logs: **Settings → Advanced** |
+   | An item is read wrong, or its price | The text of the item: `Ctrl + C` over it in the game, then paste it |
+   | **Read screen** gets the temple wrong | A full screenshot of the Temple Console, without cropping |
+   | Anything else | What you did, what happened and what you expected, in that order |
+
+   The form also asks for the version (**Settings → About**) and your system. One problem per issue, please.
+
+> [!WARNING]
+> Issues are public. Never paste your API key or the cookies of the trade site.
+
+A security problem goes in a [private report](https://github.com/mirodrigom/poeden-overlay/security/advisories/new). For listings, accounts or vouches, use the **Feedback** button of [poeden.com](https://poeden.com). To send code, read [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## How it works
 
