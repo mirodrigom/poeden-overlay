@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/mirodrigom/poeden-overlay/security/advisories/new
+    about: Report it in private, not in an issue.
+  - name: The website, poeden.com
+    url: https://poeden.com
+    about: For listings, accounts or vouches, use the Feedback button at the bottom of the site.

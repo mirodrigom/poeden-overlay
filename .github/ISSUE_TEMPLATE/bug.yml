@@ -1,0 +1,65 @@
+name: 🐞 Something fails
+description: The overlay does not open, a key does nothing, an item or the temple is read wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste your API key** or the cookies of the trade site. Issues are public."
+  - type: dropdown
+    id: area
+    attributes:
+      label: What fails
+      options:
+        - It does not open, or does not appear over the game
+        - Hotkeys
+        - Item prices
+        - Services or messages to sellers
+        - Vaal Temple or Read screen
+        - Settings
+        - Something else
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of the overlay
+      description: In Settings → About
+      placeholder: 0.1.0
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows 11, Windows 10, "Linux, game on X11 or XWayland", "Linux, game on native Wayland"]
+    validations: { required: true }
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options: [Path of Exile 2, Path of Exile 1]
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did and what happened
+      placeholder: |
+        1. I pressed Ctrl + D over a rare bow
+        2. The panel opened, but without listings
+        I expected to see the listings.
+    validations: { required: true }
+  - type: textarea
+    id: item
+    attributes:
+      label: Text of the item
+      description: If it is about an item, press Ctrl + C over it in the game and paste it here
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: In Settings → Advanced
+      render: text
+  - type: textarea
+    id: images
+    attributes:
+      label: Screenshots
+      description: For Read screen, a full one of the Temple Console, without cropping

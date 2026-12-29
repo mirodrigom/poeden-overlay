@@ -21,12 +21,20 @@
       </div>
       <span class="flex-1 text-right text-gray-500">
         <template v-if="found">{{ t(":total", [found.total]) }}</template>
+        <button
+          v-if="minutesOld"
+          class="ml-1 text-gray-400 hover:text-gray-100"
+          :title="t(':refresh')"
+          @click="search(true)"
+        >
+          · {{ t(":saved", [minutesOld]) }} <i class="fas fa-redo text-xs"></i>
+        </button>
       </span>
       <button
         class="btn"
         :class="{ [$style.stale]: isStale }"
         :disabled="isSearching"
-        @click="search"
+        @click="search()"
       >
         {{ t(":search") }}
       </button>
@@ -175,6 +183,13 @@ const secondsLeft = computed(() =>
     : Math.max(0, Math.ceil((waitUntil.value - now.value.getTime()) / 1000)),
 );
 
+/** The answer comes from a search like this one, made a while ago. */
+const minutesOld = computed(() =>
+  found.value
+    ? Math.max(0, Math.floor((now.value.getTime() - found.value.at) / 60_000))
+    : 0,
+);
+
 const isCommon = (tag: string): tag is CommonCurrency =>
   Object.hasOwn(CURRENCIES, tag);
 
@@ -206,7 +221,7 @@ onUnmounted(() => {
   searchId++;
 });
 
-async function search() {
+async function search(isRefresh = false) {
   const id = ++searchId;
   const { item, filters, stats, api } = props;
   found.value = null;
@@ -220,6 +235,7 @@ async function search() {
     item.rarity === ItemRarity.Rare &&
     stats.every((stat) => stat.disabled);
   const control = {
+    isRefresh,
     isCurrent: () => id === searchId,
     onWait: (until: number | null) => {
       if (id === searchId) waitUntil.value = until;

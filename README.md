@@ -1,16 +1,102 @@
+<div align="center">
+
+<img src="./main/build/icons/128x128.png" width="96" alt="">
+
 # PoEden Overlay
 
-Overlay for Path of Exile 2, on Windows and Linux (Proton/Wine).
+**Prices, carries and the Vaal Temple planner over Path of Exile, without leaving the game.**
 
-- **Prices**: point at an item and press the hotkey. Currency and uniques show their price, from poe.ninja through PoEden. The rest show the listings of the trade site: choose the stats and search again.
-- **Services**: carries, ascendancies, leveling and the rest of what PoEden lists. Contacting a seller writes the message in the game chat, and you press Enter to send it.
-- **Vaal Temple**: the PoEden temple planner over the game. With your temple and the cards on offer, it says which to play and where. **Read screen** copies them from the Temple Console: it takes one capture when you click, reads it on your computer and does not keep it. This works on Windows, and on KDE with the game on Wayland; otherwise, copy them by hand.
+[![Windows installer](https://img.shields.io/badge/Windows-Installer-0078D4?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-setup.exe)
+[![Windows portable](https://img.shields.io/badge/Windows-Portable-5C2D91?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-portable.exe)
+[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-linux-x86_64.AppImage)
 
-## Screenshots
+[![Latest release](https://img.shields.io/github/v/release/mirodrigom/poeden-overlay?color=c8963e&label=latest)](https://github.com/mirodrigom/poeden-overlay/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mirodrigom/poeden-overlay/total?color=c8963e)](https://github.com/mirodrigom/poeden-overlay/releases)
+[![Build](https://github.com/mirodrigom/poeden-overlay/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/mirodrigom/poeden-overlay/actions/workflows/main.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-**Services**, with the message for the seller written in the game chat:
+[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
 
 <img src="./docs/images/services.png" width="720" alt="Panel with the most searched services, their offers and prices. One offer shows the message for its seller.">
+
+</div>
+
+## What it does
+
+| | | PoE 1 | PoE 2 |
+| --- | --- | :---: | :---: |
+| 💰 **Item prices** | `Ctrl + D` over an item. Currency and uniques show their price; the rest, the listings of the trade site | — | ✅ |
+| ⚔️ **Services** | Carries, ascendancies and leveling from PoEden. It writes the message for the seller and you send it | ✅ | ✅ |
+| 🏛️ **Vaal Temple** | Which cards to play and where. **Read screen** copies your temple from the console | — | ✅ |
+| 🔎 **Stash searches** | Your saved searches, with one key | ✅ | ✅ |
+| 🗺️ **Cheat sheets** | Your own images, while you hold a key | ✅ | ✅ |
+| 💬 **Chat commands** | `/hideout` and others, with one key | ✅ | ✅ |
+
+`Shift + Space` opens the panel. Choose the game and the league at the top.
+
+## Requirements
+
+| | Windows | Linux |
+| --- | --- | --- |
+| **System** | Windows 10 or 11, 64-bit | x86-64, with X11 or XWayland. The builds are made and tested on Ubuntu 22.04 |
+| **Game** | Windowed Fullscreen | Windowed Fullscreen, with Proton or Wine. For the game on native Wayland, KDE Plasma |
+| **Disk** | About 400 MB | About 130 MB |
+| **Also** | Internet, and a free [PoEden](https://poeden.com) account | The same |
+
+**Read screen** needs Windows, or KDE with the game on Wayland. Elsewhere you copy the temple by hand.
+
+## Install
+
+1. Download the file for your system:
+
+   | File | For |
+   | --- | --- |
+   | [Installer](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-setup.exe) | Windows |
+   | [Portable](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-portable.exe) | Windows, without installing. It keeps its settings in `%APPDATA%`, not next to the file |
+   | [AppImage](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-linux-x86_64.AppImage) | Linux. Make it executable: `chmod +x PoEden-Overlay-linux-x86_64.AppImage` |
+
+2. Open it. The files are not signed, so Windows shows "Windows protected your PC" the first time: choose **More info** and **Run anyway**. [`SHA256SUMS.txt`](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/SHA256SUMS.txt) has the checksums.
+3. Create an API key in your [PoEden settings](https://poeden.com/settings) and paste it in the overlay.
+4. Put the game in **Windowed Fullscreen**: nothing can be drawn over exclusive fullscreen. If the game runs as administrator, the overlay has to as well.
+
+The app does not update itself: download the new version from the links above.
+
+## Report a problem
+
+[**Open an issue**](https://github.com/mirodrigom/poeden-overlay/issues/new/choose) and choose a form. Search the [open ones](https://github.com/mirodrigom/poeden-overlay/issues) first: yours may be there.
+
+| For | Include |
+| --- | --- |
+| 🐞 **Something fails** | The version, your system, what you did, what happened and the logs of **Settings → Advanced** |
+| 💰 **An item is read wrong** | The text of the item: `Ctrl + C` over it in the game, then paste it |
+| 🏛️ **Read screen is wrong** | A full screenshot of the Temple Console, without cropping |
+| 💡 **An idea** | What you want to do, more than how |
+
+Never paste your API key or the cookies of the trade site. To send code, read [CONTRIBUTING.md](./CONTRIBUTING.md). For a security problem, use a [private report](https://github.com/mirodrigom/poeden-overlay/security/advisories/new) and not an issue.
+
+## How it works
+
+<img src="./docs/images/how-it-works.svg" alt="The game and the overlay run on your computer. Prices, services and the temple planner use poeden.com. Price checks go straight from your computer to the GGG trade site.">
+
+- **PoEden** gets your API key and what you ask for: a league, a category, or the message for a seller. It never gets your trade listings or your session of the trade site.
+- **The trade site** is asked from your computer, only when you check an item or press **Search**. The overlay follows the limits that the site announces in each answer and waits when it has to.
+- **The trade cache** answers the same search again for 15 minutes without asking the site. It also counts as the same if only the order or the stats that are off change. **↻** asks again.
+
+## What it does and does not do
+
+- **Listings come from the trade site's internal endpoints (`/api/trade2`)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
+- Only the three routes that a price check needs are reachable; `main/specs/rules.test.mjs` checks this. PoEden's servers never receive the listings or your session.
+- One key press or click does one thing in the game. No message is sent for you.
+- It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
+- The API key stays in the main process, encrypted with the system keyring. Without a keyring, it is kept only until you close the app.
+
+## Native Wayland games on KDE
+
+With `PROTON_ENABLE_WAYLAND=1`, for example to use HDR, X11 apps cannot see the game. On KDE Plasma the overlay then loads a small script in KWin that reports which window is active and where the game is. It is removed when you quit.
+
+The overlay key, the price check, the chat commands and the stash searches work. The first time, KDE asks for permission to control the keyboard: the overlay uses it to copy the item under your cursor. Stash tab scrolling needs the game on X11, and widgets are hidden while you play. If the overlay is killed, the keys can stay taken until you open it again.
+
+## Screenshots
 
 | Price of a unique | Listings of a rare |
 | --- | --- |
@@ -25,36 +111,6 @@ Settings live in the same panel, by section, and every change applies at once.
 <img src="./docs/images/settings.png" width="720" alt="The settings of the panel, on the section for keys.">
 
 The services, sellers and prices in these images are made up.
-
-## Install
-
-Download it from [Releases](https://github.com/mirodrigom/poeden-overlay/releases):
-
-| File | For |
-| --- | --- |
-| `…-windows-setup.exe` | Windows, with an installer |
-| `…-windows-portable.exe` | Windows, without installing. It keeps its settings in `%APPDATA%`, not next to the file |
-| `…-linux-x86_64.AppImage` | Linux. Make it executable and open it |
-
-The files are not signed, so Windows shows "Windows protected your PC" the first time: choose **More info** and **Run anyway**. The app does not update itself.
-
-Run the game in **Windowed Fullscreen**. In exclusive fullscreen nothing can be drawn over it. If the game runs as administrator, the overlay has to as well.
-
-You need a PoEden API key. Create it in your PoEden settings and paste it in the overlay settings.
-
-## What it does and does not do
-
-- **Listings come from the trade site's internal endpoints (`/api/trade2`)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
-- It searches once for each item you check or each time you press **Search**, from your computer, and waits when the site asks to. Only the three routes that a price check needs are reachable; `main/specs/rules.test.mjs` checks this. PoEden's servers never receive the listings or your session.
-- One key press or click does one thing in the game. No message is sent for you.
-- It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
-- The API key stays in the main process, encrypted with the system keyring. Without a keyring, it is kept only until you close the app.
-
-## Native Wayland games on KDE
-
-With `PROTON_ENABLE_WAYLAND=1`, for example to use HDR, X11 apps cannot see the game. On KDE Plasma the overlay then loads a small script in KWin that reports which window is active and where the game is. It is removed when you quit.
-
-The overlay key, the price check, the chat commands and the stash searches work. The first time, KDE asks for permission to control the keyboard: the overlay uses it to copy the item under your cursor. Stash tab scrolling needs the game on X11, and widgets are hidden while you play. If the overlay is killed, the keys can stay taken until you open it again.
 
 ## Development
 

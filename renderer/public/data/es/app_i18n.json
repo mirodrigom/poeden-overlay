@@ -487,6 +487,8 @@
     "not_affiliated": "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
   },
   "listings": {
+    "saved": "hace {0} min",
+    "refresh": "Buscar de nuevo",
     "title": "Ofertas",
     "search": "Buscar",
     "searching": "Buscando...",
