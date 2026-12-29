@@ -116,9 +116,15 @@ export function poeWebApi() {
   }
 }
 
+export type Game = "poe1" | "poe2";
+
 export interface Config {
   configVersion: number;
+  game: Game;
+  /** Of the chosen game */
   leagueId?: string;
+  /** The one to go back to when the player changes the game */
+  otherLeagueId?: string;
   overlayKey: string;
   overlayBackground: string;
   overlayBackgroundClose: boolean;
@@ -151,6 +157,7 @@ export interface Config {
 
 export const defaultConfig = (): Config => ({
   configVersion: 37,
+  game: "poe2",
   overlayKey: "Shift + Space",
   overlayBackground: "rgba(129, 139, 149, 0.15)",
   overlayBackgroundClose: true,
@@ -670,6 +677,7 @@ function upgradeConfig(_config: Config): Config {
 
   // Not tied to `configVersion`: that number belongs to Exiled Exchange 2.
   config.windowOpacity ??= 90;
+  config.game ??= "poe2";
   // The settings are a tab of the panel now, and the tips are gone.
   config.widgets = config.widgets.filter((w) => w.wmType !== "settings");
   delete (config as any).tipsFrequency;
@@ -716,7 +724,20 @@ function getConfigForHost(): HostConfig {
     shortcut: config.overlayKey,
     action: { type: "toggle-overlay" },
   });
-  const itemCheck = AppConfig("item-check") as ItemCheckWidget;
+  let itemCheck = AppConfig("item-check") as ItemCheckWidget;
+  if (config.game === "poe1") {
+    // These would open the pages of the item in the other game.
+    itemCheck = {
+      ...itemCheck,
+      wikiKey: null,
+      craftOfExileKey: null,
+      filterBladeKey: null,
+      poedbKey: null,
+      stashSearchKey: null,
+      samePricedKey: null,
+      hotkey: null,
+    };
+  }
   if (itemCheck.wikiKey) {
     actions.push({
       shortcut: itemCheck.wikiKey,
@@ -829,7 +850,8 @@ function getConfigForHost(): HostConfig {
     logKeys: config.logKeys,
     windowTitle: config.windowTitle,
     language: config.language,
-    readClientLog: config.readClientLog,
+    // It understands only the log of Path of Exile 2.
+    readClientLog: config.readClientLog && config.game === "poe2",
     libraryAlpha: config.enableAlphas && config.alphas.includes("library"),
     libraryOutputPath: library.libraryOutputPath,
     initialDelay: priceCheck.initialDelay,

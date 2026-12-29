@@ -1,3 +1,4 @@
+import type { Game } from "../Config";
 import type { Widget } from "../overlay/widgets";
 
 export type PanelTab =
@@ -8,13 +9,15 @@ export interface PanelTabSpec {
   icon: string;
   /** Widgets that live inside this tab instead of in a window of their own */
   hosts: string[];
+  /** It exists in one of the games. */
+  onlyIn?: Game;
 }
 
 const icon = (name: string) => `/images/panel/${name}.webp`;
 
 export const PANEL_TABS: PanelTabSpec[] = [
   { id: "services", icon: icon("nav-trade"), hosts: ["services"] },
-  { id: "temple", icon: icon("temple"), hosts: ["temple"] },
+  { id: "temple", icon: icon("temple"), hosts: ["temple"], onlyIn: "poe2" },
   {
     id: "search",
     icon: icon("nav-stash"),

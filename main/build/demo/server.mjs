@@ -10,9 +10,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 function poedenRoute(method, route, query) {
   if (route === 'me') return {}
   if (route === 'leagues') return { leagues: demo.leagues }
-  if (route === 'prices') return { prices: demo.prices[query.get('category')] ?? [] }
-  if (route === 'services') return { services: demo.services, total: demo.services.length, totalPages: 1 }
-  const service = demo.services.find(({ id }) => route === `services/${id}/contact`)
+  if (route === 'prices') return { prices: demo.pricesOf(query.get('realm'), query.get('category')) }
+  if (route === 'services') {
+    const services = demo.servicesOf(query.get('realm'))
+    return { services, total: services.length, totalPages: 1 }
+  }
+  const service = [...demo.servicesOf('poe2'), ...demo.servicesOf('poe1')].find(({ id }) => route === `services/${id}/contact`)
   if (service && method === 'POST') {
     const { title, price } = service
     return { message: `@DemoSeller Service: ${title} - ${price.amount} ${price.currency} (PoEden)`, characterKnown: true }

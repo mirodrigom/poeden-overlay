@@ -257,7 +257,7 @@ type IpcUpdaterState = Event<"MAIN->CLIENT::updater-state", UpdateInfo>;
 type IpcUserAction = Event<
   "CLIENT->MAIN::user-action",
   | {
-      action: "check-for-update" | "update-and-restart" | "quit";
+      action: "check-for-update" | "update-and-restart" | "restart" | "quit";
     }
   | {
       action: "stash-search";

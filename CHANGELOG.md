@@ -12,4 +12,5 @@ First release, for Windows and Linux.
 - **Services**: carries, ascendancies and leveling from PoEden. Contacting a seller writes the message in the game chat, and you send it.
 - **Vaal Temple**: the PoEden planner over the game. **Read screen** copies your temple and your cards from the Temple Console, on Windows and on KDE with the game on Wayland.
 - **Search and cheat sheets**: saved stash searches, and your own images while you hold a key.
+- **Path of Exile 1 or 2**: choose the game at the top of the panel, and it changes the league, the services and the exchange rates. For now, item prices and the temple are only for Path of Exile 2.
 - **Settings**: in the panel, by section. Every change applies at once.

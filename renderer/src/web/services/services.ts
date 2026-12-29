@@ -1,4 +1,5 @@
 import { poeden } from "@/web/background/Poeden";
+import type { Game } from "@/web/Config";
 import { lookOf } from "./catalog";
 
 export interface Service {
@@ -33,6 +34,7 @@ const PAGE_SIZE = 50;
 const MAX_PAGES = 4;
 
 export async function fetchServices(
+  game: Game,
   league: string,
 ): Promise<{ services: Service[]; total: number }> {
   const services = new Map<string, Service>();
@@ -42,7 +44,7 @@ export async function fetchServices(
       services: Service[];
       total: number;
       totalPages: number;
-    }>("services", { realm: "poe2", league, page, limit: PAGE_SIZE });
+    }>("services", { realm: game, league, page, limit: PAGE_SIZE });
     // By id: a listing posted meanwhile moves the others to the next page.
     for (const service of res.services) services.set(service.id, service);
     total = res.total;

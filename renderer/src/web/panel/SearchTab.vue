@@ -1,6 +1,9 @@
 <template>
   <div class="flex h-full gap-6">
-    <div class="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto">
+    <div
+      v-if="AppConfig().game === 'poe2'"
+      class="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto"
+    >
       <component
         :is="registry.getWidgetComponent('item-search')"
         v-if="itemSearch"
@@ -40,6 +43,7 @@
 import { computed, inject } from "vue";
 import { useI18nNs } from "@/web/i18n";
 import { Host } from "@/web/background/IPC";
+import { AppConfig } from "../Config";
 import type { WidgetManager } from "../overlay/interfaces";
 import { registry } from "../overlay/widget-registry";
 

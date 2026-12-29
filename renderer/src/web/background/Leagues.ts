@@ -1,6 +1,6 @@
-import { computed, shallowRef, readonly } from "vue";
+import { computed, shallowRef, readonly, watch } from "vue";
 import { createGlobalState } from "@vueuse/core";
-import { AppConfig } from "@/web/Config";
+import { AppConfig, type Config, type Game } from "@/web/Config";
 import { poeden } from "./Poeden";
 
 // pc-ggg, pc-garena
@@ -20,6 +20,7 @@ export const useLeagues = createGlobalState(() => {
   const isLoading = shallowRef(false);
   const error = shallowRef<string | null>(null);
   const tradeLeagues = shallowRef<League[]>([]);
+  let known: Array<{ name: string; realm: string }> = [];
 
   const selectedId = computed<string | undefined>({
     get() {
@@ -47,29 +48,46 @@ export const useLeagues = createGlobalState(() => {
     error.value = null;
 
     try {
-      const { leagues } = await poeden<{
-        leagues: Array<{ name: string; realm: string }>;
-      }>("leagues");
-      const names = leagues
-        .filter((league) => league.realm === "poe2")
-        .map((league) => league.name);
-      if (!names.length) throw new Error("No leagues");
-      setLeagues(names);
+      const { leagues } = await poeden<{ leagues: typeof known }>("leagues");
+      known = leagues;
+      setLeagues(leaguesOf(AppConfig().game));
     } catch (e) {
       error.value = (e as Error).message;
-      if (!tradeLeagues.value.length) {
-        const { leagueId } = AppConfig();
-        // Not saved as the choice, so that the current league is picked later.
-        listLeagues(
-          leagueId && !PERMANENT_LEAGUES.includes(leagueId)
-            ? [leagueId, ...PERMANENT_LEAGUES]
-            : PERMANENT_LEAGUES,
-        );
-      }
+      if (!tradeLeagues.value.length) listPermanent();
     } finally {
       isLoading.value = false;
     }
   }
+
+  function leaguesOf(game: Game): string[] {
+    const names = known
+      .filter((league) => league.realm === game)
+      .map((league) => league.name);
+    if (!names.length) throw new Error("No leagues");
+    return names;
+  }
+
+  function listPermanent() {
+    const { leagueId } = AppConfig();
+    // Not saved as the choice, so that the current league is picked later.
+    listLeagues(
+      leagueId && !PERMANENT_LEAGUES.includes(leagueId)
+        ? [leagueId, ...PERMANENT_LEAGUES]
+        : PERMANENT_LEAGUES,
+    );
+  }
+
+  watch(
+    // It can start before the configuration is loaded.
+    () => (AppConfig() as Config | null)?.game,
+    (game, before) => {
+      if (!game || !before) return;
+      if (known.length) setLeagues(leaguesOf(game));
+      else listPermanent();
+    },
+    // Before anyone asks for data of the new game with the old league.
+    { flush: "sync" },
+  );
 
   function listLeagues(names: string[]) {
     tradeLeagues.value = names.map((name) => ({

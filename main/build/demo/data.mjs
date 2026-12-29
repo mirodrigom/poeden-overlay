@@ -7,7 +7,12 @@ const RATES = { exalted: 180, chaos: 24 }
 
 export const DEMO_KEY = `poeden_${'demo'.repeat(11).slice(0, 43)}`
 
-export const leagues = [LEAGUE, 'Standard'].map((name) => ({ name, realm: 'poe2' }))
+const POE1_CHAOS = 150
+
+export const leagues = [
+  ...[LEAGUE, 'Standard'].map((name) => ({ name, realm: 'poe2' })),
+  ...['Mirage', 'Standard'].map((name) => ({ name, realm: 'poe1' }))
+]
 
 const price = (name, divineValue, change7d, extra = {}) => ({
   name,
@@ -22,7 +27,14 @@ const price = (name, divineValue, change7d, extra = {}) => ({
   ...extra
 })
 
-export const prices = {
+const poe1Currency = [
+  price('Divine Orb', 1, 2, { chaosValue: POE1_CHAOS, exaltedValue: null }),
+  price('Exalted Orb', 0.1, 0, { chaosValue: POE1_CHAOS / 10, exaltedValue: null })
+]
+
+export const pricesOf = (realm, category) => (realm === 'poe1' ? { currency: poe1Currency } : prices)[category] ?? []
+
+const prices = {
   currency: [
     price('Divine Orb', 1, 4),
     price('Exalted Orb', 1 / RATES.exalted, -2),
@@ -45,7 +57,9 @@ const service = (title, category, amount, currency, contacts, seller, descriptio
   postedAt: Date.now() - 3_600_000
 })
 
-export const services = [
+export const servicesOf = (realm) => realm === 'poe1' ? poe1Services : services
+
+const services = [
   service('The Arbiter of Ash', 'boss-carries', 2, 'divine', 31, ['NA', 48, 1], 'You keep all drops. About 2 minutes.'),
   service('The Arbiter of Ash', 'boss-carries', 1.8, 'divine', 31, ['SA', 17, 0], 'Any class, you only have to stay alive.'),
   service('Xesht, We That Are One', 'boss-carries', 95, 'exalted', 22, ['SA', 12, 0], 'Fast, you only have to stay alive.', 'buyer'),
@@ -55,6 +69,12 @@ export const services = [
   service('Campaign, acts 1 to 4', 'leveling-mapping', 1, 'divine', 7, ['SA', 21, 1], 'About 4 hours.'),
   service('The Trialmaster', 'boss-carries', 1.5, 'divine', 5, ['EU', 20, 1], 'Full run, any class.'),
   service('Uhtred, The Stardrinker', 'boss-carries', 40, 'exalted', 3, ['EU', 9, 0], '')
+]
+
+const poe1Services = [
+  service('Pinnacle Abyssal Boss', 'boss-carries', 1, 'divine', 12, ['NA', 40, 1], 'You keep all drops.'),
+  service('Pinnacle Abyssal Boss', 'boss-carries', 120, 'chaos', 12, ['EU', 11, 0], 'Fast.'),
+  service('Challenge 24', 'challenges', 80, 'chaos', 4, ['SA', 18, 0], '')
 ]
 
 /** What the game copies with Ctrl + C */
