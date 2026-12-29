@@ -48,10 +48,14 @@ const check = () => ({
   text: t("updates.check_now"),
   run: () => act("check-for-update"),
 });
+const install = (text: string) => ({
+  text,
+  run: () => act("update-and-restart"),
+});
 const download = () => ({
   text: t("updates.downloads_page"),
   run: () => {
-    window.open("https://poeden.com/overlay");
+    window.open("https://github.com/mirodrigom/poeden-overlay/releases/latest");
   },
 });
 
@@ -72,25 +76,24 @@ const update = computed(() => {
       };
     case "error":
       return { title: t("updates.error"), action: download() };
-    case "update-downloaded":
+    case "update-available":
       return {
         title: t("updates.available", [info.version]),
-        detail: t("updates.installed_on_exit"),
-        action: {
-          text: t("updates.install_now"),
-          run: () => act("update-and-restart"),
-        },
+        detail: info.canInstall ? t("updates.restarts") : undefined,
+        action: install(
+          t(info.canInstall ? "updates.update_now" : "updates.downloads_page"),
+        ),
       };
-    case "update-available":
-      return info.noDownloadReason
-        ? {
-            title: t("updates.available", [info.version]),
-            action: download(),
-          }
-        : {
-            title: t("updates.available", [info.version]),
-            detail: t("updates.downloading"),
-          };
+    case "downloading":
+      return {
+        title: t("updates.progress", [info.version, info.percent]),
+        detail: t("updates.restarts"),
+      };
+    case "update-failed":
+      return {
+        title: t("updates.failed", [info.version]),
+        action: install(t("updates.retry")),
+      };
   }
 });
 </script>

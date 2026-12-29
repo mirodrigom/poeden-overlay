@@ -1,8 +1,10 @@
 import { createServer } from 'node:http'
-import { createReadStream } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { WebSocketServer } from 'ws'
 import * as demo from './data.mjs'
+
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)))
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' }
 
@@ -49,7 +51,7 @@ export async function startDemo({ pagesDir, onEvent } = {}) {
     } else if (!pagesDir) {
       json({ message: 'Not found' }, 404)
     } else if (pathname === '/config') {
-      json({ version: 'demo', updater: { state: 'initial' }, contents: null })
+      json({ version, updater: { state: 'initial' }, contents: null })
     } else if (pathname === '/poeden/key') {
       json({ data: { connected: true } })
     } else if (pathname === '/poeden/item-details') {

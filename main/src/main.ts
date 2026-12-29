@@ -3,6 +3,7 @@
 import { app, systemPreferences } from "electron";
 import { uIOhook } from "uiohook-napi";
 import os from "node:os";
+import path from "node:path";
 import { startServer, eventPipe, server } from "./server";
 import { Logger } from "./RemoteLogger";
 import { GameWindow } from "./windowing/GameWindow";
@@ -17,10 +18,22 @@ import { TradeApi } from "./trade";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
 import { TempleReader } from "./temple/TempleReader";
+import { installLauncher } from "./linux-launcher";
 
-if (!app.requestSingleInstanceLock()) {
-  app.exit();
+// After an update on Linux, this copy starts while the old one still closes.
+const waitUntil =
+  Date.now() + (process.env.APPIMAGE_SILENT_INSTALL ? 15_000 : 0);
+while (!app.requestSingleInstanceLock()) {
+  if (Date.now() >= waitUntil) {
+    app.exit();
+    break;
+  }
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
 }
+delete process.env.APPIMAGE_SILENT_INSTALL;
+
+// The one of the installer: Windows shows no notifications without it.
+app.setAppUserModelId("com.poeden.overlay");
 
 if (process.platform !== "darwin") {
   app.disableHardwareAcceleration();
@@ -67,7 +80,8 @@ let tray: AppTray;
     tray = new AppTray(eventPipe);
     const logger = new Logger(eventPipe);
     const poeWindow = new GameWindow();
-    const appUpdater = new AppUpdater(eventPipe);
+    const appUpdater = new AppUpdater(eventPipe, logger);
+    tray.watchUpdates(appUpdater);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const _poedenApi = new PoedenApi(server, logger);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -90,6 +104,25 @@ let tray: AppTray;
     process.addListener("unhandledRejection", (reason) => {
       logger.write(`error [unhandledRejection] ${(reason as Error).stack}`);
     });
+
+    if (process.platform === "linux" && process.env.APPIMAGE) {
+      try {
+        const desktop = app.getPath("desktop");
+        const files = installLauncher({
+          appImage: process.env.APPIMAGE,
+          icon: path.join(__dirname, process.env.STATIC!, "icon-256.png"),
+          dataHome:
+            process.env.XDG_DATA_HOME ||
+            path.join(app.getPath("home"), ".local/share"),
+          // Without a desktop folder, some systems answer with the home.
+          desktop: desktop === app.getPath("home") ? undefined : desktop,
+          stateFile: path.join(app.getPath("userData"), "launcher"),
+        });
+        for (const file of files) logger.write(`info Launcher: ${file}`);
+      } catch (error) {
+        logger.write(`error installing the launcher: ${error}`);
+      }
+    }
 
     setTimeout(
       async () => {

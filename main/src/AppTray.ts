@@ -1,11 +1,13 @@
 import path from "path";
 import { app, Tray, Menu, shell, nativeImage, dialog } from "electron";
 import type { ServerEvents } from "./server";
+import type { AppUpdater } from "./AppUpdater";
 
 export class AppTray {
   public overlayKey = "Shift + Space";
   private tray: Tray;
   serverPort = 0;
+  private updater?: AppUpdater;
 
   constructor(server: ServerEvents) {
     let trayImage = nativeImage.createFromPath(
@@ -42,8 +44,32 @@ export class AppTray {
     });
   }
 
+  watchUpdates(updater: AppUpdater) {
+    this.updater = updater;
+    let version = "";
+    updater.onChange = (info) => {
+      // Not at every step of the download: it would close an open menu.
+      const found = info.state === "update-available" ? info.version : "";
+      if (found === version) return;
+      version = found;
+      this.rebuildMenu();
+    };
+  }
+
   rebuildMenu() {
+    const update = this.updater?.info;
     const contextMenu = Menu.buildFromTemplate([
+      ...(update?.state === "update-available"
+        ? [
+            {
+              label: `Update to ${update.version}`,
+              click: () => {
+                this.updater!.update();
+              },
+            },
+            { type: "separator" as const },
+          ]
+        : []),
       {
         label: "Settings/League",
         click: () => {

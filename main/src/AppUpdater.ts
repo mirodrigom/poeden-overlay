@@ -1,72 +1,88 @@
 import { existsSync } from "fs";
 import path from "path";
-import { app } from "electron";
+import { app, Notification, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { ServerEvents } from "./server";
+import type { Logger } from "./RemoteLogger";
 import type { UpdateInfo } from "../../ipc/types";
 
+const DOWNLOADS_PAGE =
+  "https://github.com/mirodrigom/poeden-overlay/releases/latest";
+
+/**
+ * Looks for a new version at every start and says so. Nothing is downloaded
+ * until the player accepts; then it installs itself and opens again.
+ */
 export class AppUpdater {
   private _checkedAtStartup = false;
   private _info: UpdateInfo = { state: "initial" };
+  private notified: string | null = null;
+  // Without a reference, its click is lost when the memory is cleaned.
+  private notification: Notification | null = null;
 
-  public readonly noAutoUpdatesReason: Extract<
-    UpdateInfo,
-    { state: "update-available" }
-  >["noDownloadReason"] = null;
+  /** For the tray, which has no page to listen to the events. */
+  public onChange?: (info: UpdateInfo) => void;
+
+  /** The portable version is one file that Windows keeps busy while it runs. */
+  private readonly canInstall =
+    !process.env.PORTABLE_EXECUTABLE_DIR && process.platform !== "darwin";
 
   get info() {
     return this._info;
   }
 
-  set info(info: UpdateInfo) {
+  private setInfo(info: UpdateInfo) {
     this._info = info;
     this.server.sendEventTo("broadcast", {
       name: "MAIN->CLIENT::updater-state",
       payload: info,
     });
+    this.onChange?.(info);
   }
 
-  constructor(private server: ServerEvents) {
+  constructor(
+    private server: ServerEvents,
+    private logger: Logger,
+  ) {
     setInterval(this.check, 16 * 60 * 60 * 1000);
 
     this.server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {
       if (action === "check-for-update") {
         this.check();
       } else if (action === "update-and-restart") {
-        autoUpdater.quitAndInstall(false);
+        this.update();
       }
     });
 
-    // https://www.electron.build/configuration/nsis.html#portable
-    autoUpdater.autoDownload = !process.env.PORTABLE_EXECUTABLE_DIR;
-
-    if (!autoUpdater.autoDownload || process.platform === "darwin") {
-      this.noAutoUpdatesReason = "not-supported";
-    } else if (process.argv.includes("--no-updates")) {
-      autoUpdater.autoDownload = false;
-      this.noAutoUpdatesReason = "disabled-by-flag";
-    }
+    autoUpdater.autoDownload = false;
+    autoUpdater.autoInstallOnAppQuit = false;
 
     autoUpdater.on("checking-for-update", () => {
-      this.info = { state: "checking-for-update" };
+      this.setInfo({ state: "checking-for-update" });
     });
-    autoUpdater.on("update-available", (info: { version: string }) => {
-      this.info = {
+    autoUpdater.on("update-available", ({ version }) => {
+      this.setInfo({
         state: "update-available",
-        version: info.version,
-        noDownloadReason: this.noAutoUpdatesReason,
-      };
+        version,
+        canInstall: this.canInstall,
+      });
+      this.notify(version);
     });
     autoUpdater.on("update-not-available", () => {
-      this.info = { state: "update-not-available", checkedAt: Date.now() };
+      this.setInfo({ state: "update-not-available", checkedAt: Date.now() });
     });
-    autoUpdater.on("error", () => {
-      this.info = { state: "error", checkedAt: Date.now() };
+    autoUpdater.on("download-progress", ({ percent }) => {
+      if (this._info.state !== "downloading") return;
+      this.setInfo({ ...this._info, percent: Math.floor(percent) });
     });
-    autoUpdater.on("update-downloaded", (info: { version: string }) => {
-      this.info = { state: "update-downloaded", version: info.version };
+    autoUpdater.on("error", (error) => {
+      this.logger.write(`error [Updater] ${error.message}`);
+      this.setInfo(
+        this._info.state === "downloading"
+          ? { state: "update-failed", version: this._info.version }
+          : { state: "error", checkedAt: Date.now() },
+      );
     });
-    // on('download-progress') https://github.com/electron-userland/electron-builder/issues/2521
   }
 
   checkAtStartup() {
@@ -76,8 +92,43 @@ export class AppUpdater {
     }
   }
 
+  /** Downloads the version that was found, installs it and opens it. */
+  update = async () => {
+    const { _info: info } = this;
+    if (info.state === "update-available" && !info.canInstall) {
+      shell.openExternal(DOWNLOADS_PAGE);
+      return;
+    }
+    if (info.state !== "update-available" && info.state !== "update-failed") {
+      return;
+    }
+    this.setInfo({ state: "downloading", version: info.version, percent: 0 });
+    try {
+      await autoUpdater.downloadUpdate();
+      this.logger.write(`info [Updater] Installing v${info.version}`);
+      // Silent, and open again afterwards.
+      autoUpdater.quitAndInstall(true, true);
+    } catch {
+      // handled by event
+    }
+  };
+
+  private notify(version: string) {
+    if (this.notified === version || !Notification.isSupported()) return;
+    this.notified = version;
+    this.notification = new Notification({
+      title: `PoEden Overlay ${version} is available`,
+      body: this.canInstall
+        ? "Click here to update. The overlay closes and opens again by itself."
+        : "Click here to open the downloads page.",
+    });
+    this.notification.on("click", this.update);
+    this.notification.show();
+  }
+
   private check = async () => {
-    // Only builds made with a `publish` target know where updates come from.
+    if (this._info.state === "downloading") return;
+    // Only packaged builds know where updates come from.
     const hasSource =
       app.isPackaged &&
       existsSync(path.join(process.resourcesPath, "app-update.yml"));

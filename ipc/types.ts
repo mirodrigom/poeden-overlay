@@ -60,10 +60,16 @@ export type UpdateInfo =
   | {
       state: "update-available";
       version: string;
-      noDownloadReason: "not-supported" | "disabled-by-flag" | null;
+      /** If not, the player downloads it from the page of the releases. */
+      canInstall: boolean;
     }
   | {
-      state: "update-downloaded";
+      state: "downloading";
+      version: string;
+      percent: number;
+    }
+  | {
+      state: "update-failed";
       version: string;
     }
   | {

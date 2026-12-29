@@ -24,6 +24,9 @@
           <span class="text-gray-500">=</span>
           <currency-amount :amount="rate.amount" :currency="rate.currency" />
         </span>
+        <span v-if="Host.version.value" class="text-gray-500"
+          >v{{ Host.version.value }}</span
+        >
         <div v-if="Host.isElectron" class="flex gap-1" @mousedown.stop>
           <button
             v-if="!wm.isHiddenInGame.value"
@@ -47,6 +50,7 @@
       </div>
     </header>
     <restart-notice />
+    <update-notice />
 
     <div class="relative flex min-h-0 flex-1">
       <nav :class="$style.rail" :aria-label="t(':tools')">
@@ -116,6 +120,7 @@ import GameChoice from "./GameChoice.vue";
 import RestartNotice from "./RestartNotice.vue";
 import SearchTab from "./SearchTab.vue";
 import SettingsTab from "./SettingsTab.vue";
+import UpdateNotice from "./UpdateNotice.vue";
 
 const props = defineProps<{ config: PanelWidget }>();
 
