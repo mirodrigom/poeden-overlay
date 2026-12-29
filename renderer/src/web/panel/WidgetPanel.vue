@@ -24,6 +24,9 @@
           <span class="text-gray-500">=</span>
           <currency-amount :amount="rate.amount" :currency="rate.currency" />
         </span>
+        <span v-if="Host.version.value" class="text-gray-500"
+          >v{{ Host.version.value }}</span
+        >
         <div v-if="Host.isElectron" class="flex gap-1" @mousedown.stop>
           <button
             v-if="!wm.isHiddenInGame.value"
