@@ -190,6 +190,8 @@ async function check() {
   passed('Ctrl + D copies the item and shows its price')
 
   // While a price is on the screen, the key of the overlay is for that window.
+  await press('Shift', 'Space')
+  await until('price with the focus', async () => await page('document.hasFocus()'))
   await page(`${shown('The Eternal Spark', 'header')}.querySelector('button').click()`)
   await until('price closed', async () => !(await page(`Boolean(${shown('The Eternal Spark', 'header')})`)))
 
