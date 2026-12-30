@@ -57,6 +57,7 @@
     </header>
     <restart-notice />
     <update-notice />
+    <fullscreen-tip />
 
     <div class="relative flex min-h-0 flex-1">
       <nav :class="$style.rail" :aria-label="t(':tools')">
@@ -122,6 +123,7 @@ import { registry } from "../overlay/widget-registry";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
 import { PANEL_TABS, syncHostedWidgets, tabOf } from "./tabs";
 import CheatSheetsTab from "./CheatSheetsTab.vue";
+import FullscreenTip from "./FullscreenTip.vue";
 import GameChoice from "./GameChoice.vue";
 import RestartNotice from "./RestartNotice.vue";
 import SearchTab from "./SearchTab.vue";

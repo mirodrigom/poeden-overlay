@@ -7,6 +7,9 @@ import {
   StatBetter,
   BaseType,
 } from "@/poe1/data";
+import { dataLanguage } from "@/poe1/languages";
+import { wrongLanguageError } from "@/parser/game-language";
+import { AppConfig } from "@/web/Config";
 import { ModifierType, ModifierMechanic, sumStatsByModType } from "./modifiers";
 import {
   linesToStatStrings,
@@ -408,6 +411,11 @@ function _pickCorrectVariant(
 }
 
 function parseNamePlate(section: string[]) {
+  const wrongLanguage = section[0]?.startsWith(_$.ITEM_CLASS)
+    ? undefined
+    : wrongLanguageError(section, dataLanguage(AppConfig().language));
+  if (wrongLanguage) return err(wrongLanguage);
+
   let line = section.shift();
   if (!line?.startsWith(_$.ITEM_CLASS)) {
     return err("item.parse_error");

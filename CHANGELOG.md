@@ -4,6 +4,11 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+- **Game that minimizes**: the panel explains, once, what to do if the game minimizes when you open the overlay: set it to Windowed Fullscreen. The overlay does not read the settings of the game, so everyone sees it.
+- **Game in another language**: the price check explains it, and one button changes the overlay to the language of the game and checks the item again. Path of Exile 1 also tells you, before it only said that the item could not be read.
+- **Items that cannot be read**: their text no longer goes out of the window.
+- **Help**: the README has a Troubleshooting section.
+
 ## 0.3.0 (2026-12-29)
 
 - **Item prices in Path of Exile 1**: `Ctrl + D` works in both games. The game has to be in English, Russian, Korean or Traditional Chinese.

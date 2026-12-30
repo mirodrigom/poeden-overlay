@@ -76,6 +76,8 @@ async function run() {
     await sleep(200)
   }
 
+  // The tip about Fullscreen, which shows only the first time
+  await click('Got it')
   await click('The Arbiter of Ash')
   await click('Contact')
   await until(byText('@DemoSeller', 'p'), 'message for the seller')

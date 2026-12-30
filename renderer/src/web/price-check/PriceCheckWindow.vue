@@ -71,20 +71,20 @@
           :position="checkPosition"
           style="z-index: -1"
         />
-        <template v-if="item?.isErr()">
+        <wrong-language
+          v-if="item?.isErr() && item.error.gameLanguage"
+          :language="item.error.gameLanguage"
+          :hold-key="isFollowingMouse ? config.hotkeyHold : undefined"
+          @switched="checkItem(item.error.rawText)"
+        />
+        <template v-else-if="item?.isErr()">
           <ui-error-box class="m-4">
             <template #name>{{ t(item.error.name) }}</template>
-            <p>
-              {{
-                item.error.format
-                  ? t(item.error.message, item.error.format)
-                  : t(item.error.message)
-              }}
-            </p>
+            <p>{{ t(item.error.message) }}</p>
           </ui-error-box>
-          <pre class="m-4 overflow-x-hidden rounded bg-gray-900 p-2">{{
-            item.error.rawText
-          }}</pre>
+          <pre
+            class="m-4 min-h-0 overflow-y-auto whitespace-pre-wrap break-words rounded bg-gray-900 p-2"
+            >{{ item.error.rawText }}</pre>
         </template>
         <template v-else-if="item?.isOk()">
           <unidentified-resolver
@@ -162,6 +162,7 @@ import {
 } from "vue";
 import { Result, ok, err } from "neverthrow";
 import { useI18n } from "vue-i18n";
+import { gameLanguageOf } from "@/parser/game-language";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import UiPopover from "@/web/ui/Popover.vue";
 import CheckedItem from "./CheckedItem.vue";
@@ -178,6 +179,7 @@ import { ItemCategory, ItemRarity, parseClipboard, ParsedItem } from "@/parser";
 import RelatedItems from "./related-items/RelatedItems.vue";
 import UnidentifiedResolver from "./unidentified-resolver/UnidentifiedResolver.vue";
 import CheckPositionCircle from "./CheckPositionCircle.vue";
+import WrongLanguage from "./WrongLanguage.vue";
 import AppTitleBar from "@/web/ui/AppTitlebar.vue";
 import { openSettings } from "../settings/sections";
 import ItemQuickPrice from "@/web/ui/ItemQuickPrice.vue";
@@ -197,7 +199,8 @@ type ParseError = {
   name: string;
   message: string;
   rawText: ParsedItem["rawText"];
-  format?: string[];
+  /** Only if it is not the one of the overlay */
+  gameLanguage?: string;
 };
 
 export default defineComponent({
@@ -258,6 +261,7 @@ export default defineComponent({
     ItemQuickPrice,
     UiErrorBox,
     UiPopover,
+    WrongLanguage,
   },
   props: {
     config: {
@@ -338,24 +342,35 @@ export default defineComponent({
       checkPosition.value = e.position;
       advancedCheck.value = e.focusOverlay;
       performance.mark("price-check-start-handling-item");
+      checkItem(e.clipboard, e.item as ParsedItem | undefined);
+      performance.mark("price-check-event-end");
+    });
+
+    function checkItem(clipboard: string, parsed?: ParsedItem) {
       checkId++;
       poe1.value = null;
       isReading.value = false;
       if (AppConfig().game === "poe1") {
         item.value = null;
-        checkPoe1(e.clipboard);
+        checkPoe1(clipboard);
         return;
       }
-      item.value = handleItemPaste({
-        clipboard: e.clipboard,
-        item: e.item as ParsedItem,
-      });
+      item.value = handleItemPaste(clipboard, parsed);
 
       if (item.value.isOk()) {
         queuePricesFetch();
       }
-      performance.mark("price-check-event-end");
-    });
+    }
+
+    function toParseError(error: string, rawText: string): ParseError {
+      const gameLanguage = gameLanguageOf(error);
+      return {
+        name: error,
+        message: `${error}_help`,
+        rawText,
+        gameLanguage,
+      };
+    }
 
     async function checkPoe1(clipboard: string) {
       const id = checkId;
@@ -370,22 +385,14 @@ export default defineComponent({
         const parsed = parseClipboard(clipboard);
         if (id !== checkId) return;
         if (parsed.isErr()) {
-          item.value = err({
-            name: parsed.error,
-            message: `${parsed.error}_help`,
-            rawText: clipboard,
-          });
+          item.value = err(toParseError(parsed.error, clipboard));
         } else {
           await showPoe1(parsed.value, id);
         }
       } catch (e) {
         if (id !== checkId) return;
         console.error(e);
-        item.value = err({
-          name: "item.parse_error",
-          message: "item.parse_error_help",
-          rawText: clipboard,
-        });
+        item.value = err(toParseError("item.parse_error", clipboard));
       } finally {
         if (id === checkId) isReading.value = false;
       }
@@ -428,11 +435,11 @@ export default defineComponent({
       await showPoe1(identified, ++checkId);
     }
 
-    function handleItemPaste(e: {
-      clipboard: string;
-      item: ParsedItem;
-    }): Result<ParsedItem, ParseError> {
-      const newItem = (e.item ? ok(e.item) : parseClipboard(e.clipboard))
+    function handleItemPaste(
+      clipboard: string,
+      parsed?: ParsedItem,
+    ): Result<ParsedItem, ParseError> {
+      const newItem = (parsed ? ok(parsed) : parseClipboard(clipboard))
         .andThen((item) =>
           (item.category === ItemCategory.HeistContract &&
             item.rarity !== ItemRarity.Unique) ||
@@ -441,23 +448,7 @@ export default defineComponent({
             ? err("item.unknown")
             : ok(item),
         )
-        .mapErr((err) => {
-          if (err.startsWith("item.wrong_language")) {
-            const [errName, gameLang, eeLang] = err.split("|");
-            return {
-              name: `${errName}`,
-              message: `${errName}_help`,
-              rawText: e.clipboard,
-              format: [gameLang, eeLang],
-            };
-          }
-
-          return {
-            name: `${err}`,
-            message: `${err}_help`,
-            rawText: e.clipboard,
-          };
-        });
+        .mapErr((error) => toParseError(error, clipboard));
       performance.mark("price-check-parse-end");
       return newItem;
     }
@@ -519,6 +510,8 @@ export default defineComponent({
     const showCheckPos = computed(
       () => wm.active.value && props.config.showCursor,
     );
+    /** Until the mouse reaches the window */
+    const isFollowingMouse = computed(() => !wm.active.value);
     const isLeagueSelected = computed(() => Boolean(leagues.selectedId.value));
     const clickPosition = computed(() => {
       return checkPosition.value.x > window.screenX + window.innerWidth / 2
@@ -599,6 +592,8 @@ export default defineComponent({
       showCheckPos,
       checkPosition,
       item,
+      checkItem,
+      isFollowingMouse,
       isExpanded,
       compactPrice,
       compact,
