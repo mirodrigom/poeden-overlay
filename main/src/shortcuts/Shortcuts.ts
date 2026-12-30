@@ -18,6 +18,7 @@ import type { Logger } from "../RemoteLogger";
 import type { OverlayWindow } from "../windowing/OverlayWindow";
 import type { GameWindow } from "../windowing/GameWindow";
 import type { ServerEvents } from "../server";
+import type { ExpeditionReader } from "../expedition/ExpeditionReader";
 
 type UiohookKeyT = keyof typeof UiohookKey;
 
@@ -46,6 +47,7 @@ export class Shortcuts {
     overlay: OverlayWindow,
     poeWindow: GameWindow,
     server: ServerEvents,
+    expedition: ExpeditionReader,
   ) {
     const ocrWorker = await OcrWorker.create();
     const shortcuts = new Shortcuts(
@@ -54,6 +56,7 @@ export class Shortcuts {
       poeWindow,
       server,
       ocrWorker,
+      expedition,
     );
     return shortcuts;
   }
@@ -64,6 +67,7 @@ export class Shortcuts {
     private poeWindow: GameWindow,
     private server: ServerEvents,
     private ocrWorker: OcrWorker,
+    private expedition: ExpeditionReader,
   ) {
     this.areaTracker = new WidgetAreaTracker(server, overlay);
     this.clipboard = new HostClipboard(logger);
@@ -231,6 +235,8 @@ export class Shortcuts {
       await this.typeOnWayland(async (input) => {
         await stashSearch(action.text, input);
       });
+    } else if (action?.type === "read-screen") {
+      await this.expedition.read();
     }
   }
 
@@ -309,7 +315,12 @@ export class Shortcuts {
     this.overlay.setGameKeys(
       this.actions
         .filter(({ action }) =>
-          ["copy-item", "paste-in-chat", "stash-search"].includes(action.type),
+          [
+            "copy-item",
+            "paste-in-chat",
+            "stash-search",
+            "read-screen",
+          ].includes(action.type),
         )
         .map(({ shortcut }) => shortcut),
     );
@@ -358,6 +369,11 @@ export class Shortcuts {
             this.server.sendEventTo("broadcast", {
               name: "MAIN->CLIENT::widget-action",
               payload: { target: entry.action.target },
+            });
+          } else if (entry.action.type === "read-screen") {
+            this.areaTracker.removeListeners();
+            this.expedition.read().catch((e: unknown) => {
+              this.logger.write(`error [Expedition] ${(e as Error).message}`);
             });
           } else if (entry.action.type === "stash-search") {
             const { text } = entry.action;

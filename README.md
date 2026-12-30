@@ -30,6 +30,8 @@
 | 💰 **Item prices** | `Ctrl + D` over an item. Currency and uniques show their price; the rest, the listings of the trade site | ✅ | ✅ |
 | ⚔️ **Services** | Carries, ascendancies and leveling from PoEden. It writes the message for the seller and you send it | ✅ | ✅ |
 | 🏛️ **Vaal Temple** | Which cards to play and where. **Read screen** copies your temple from the console | — | ✅ |
+| 💥 **Expedition** | `Ctrl + E` shows what each recipe of the remnants on the screen is worth | — | ✅ |
+| 💎 **Essences** (experimental) | `Ctrl + E` shows what the essences of an imprisoned monster are worth, and if corrupting them pays | — | ✅ |
 | 🔎 **Stash searches** | Your saved searches, with one key | ✅ | ✅ |
 | 🗺️ **Cheat sheets** | Your own images, while you hold a key | ✅ | ✅ |
 | 💬 **Chat commands** | `/hideout` and others, with one key | ✅ | ✅ |
@@ -49,7 +51,7 @@ Without the game, click the icon in the system tray, or open the app again: the 
 | **Disk** | About 400 MB | About 130 MB |
 | **Also** | Internet, and a free [PoEden](https://poeden.com) account | The same |
 
-**Read screen** needs Windows, or KDE with the game on Wayland. Elsewhere you copy the temple by hand.
+**Read screen** needs Windows, or KDE with the game on Wayland. Elsewhere you copy the temple by hand. **Expedition** needs Windows, or KDE with Spectacle; elsewhere you enter the remnant by hand.
 
 ## Install
 

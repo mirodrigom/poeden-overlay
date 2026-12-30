@@ -9,6 +9,7 @@ import WidgetDelveGrid from "./WidgetDelveGrid.vue";
 import WidgetItemSearch from "../item-search/WidgetItemSearch.vue";
 import WidgetLibrary from "../library/WidgetLibrary.vue";
 import WidgetServices from "../services/WidgetServices.vue";
+import WidgetExpedition from "../expedition/WidgetExpedition.vue";
 import WidgetTemple from "../temple/WidgetTemple.vue";
 
 type WidgetComponent = Component & { widget: WidgetSpec };
@@ -26,6 +27,7 @@ registry.widgets.push(WidgetPanel as unknown as WidgetComponent);
 // Extra
 registry.widgets.push(WidgetServices as unknown as WidgetComponent);
 registry.widgets.push(WidgetTemple as unknown as WidgetComponent);
+registry.widgets.push(WidgetExpedition as unknown as WidgetComponent);
 registry.widgets.push(WidgetItemSearch as unknown as WidgetComponent);
 registry.widgets.push(WidgetStashSearch as unknown as WidgetComponent);
 registry.widgets.push(PriceCheckWindow as unknown as WidgetComponent);

@@ -76,6 +76,11 @@ export type ServicesWidget = Widget;
 
 export type TempleWidget = Widget;
 
+export interface ExpeditionWidget extends Widget {
+  /** Reads the remnants on the screen */
+  hotkey: string | null;
+}
+
 export interface DelveGridWidget extends Widget {
   toggleKey: string | null;
 }

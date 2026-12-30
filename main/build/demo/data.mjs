@@ -38,7 +38,36 @@ const prices = {
   currency: [
     price('Divine Orb', 1, 4),
     price('Exalted Orb', 1 / RATES.exalted, -2),
-    price('Chaos Orb', 1 / RATES.chaos, 1)
+    price('Chaos Orb', 1 / RATES.chaos, 1),
+    price('Vaal Orb', 0.01, 0),
+    price('Orb of Chance', 0.03, 2),
+    price('Orb of Alchemy', 0.004, 0)
+  ],
+  essences: [
+    price('Greater Essence of Command', 0.004, 1),
+    price('Greater Essence of the Body', 0.05, 1),
+    price('Greater Essence of Enhancement', 0.02, 1),
+    price('Greater Essence of Ruin', 0.006, 1),
+    price('Greater Essence of Abrasion', 0.01, 1),
+    price('Greater Essence of Haste', 0.3, 1),
+    price('Perfect Essence of Command', 0.2, 1),
+    price('Perfect Essence of the Body', 0.5, 1),
+    price('Perfect Essence of Enhancement', 0.3, 1),
+    price('Perfect Essence of Ruin', 0.2, 1),
+    price('Perfect Essence of Abrasion', 0.3, 1),
+    price('Perfect Essence of Haste', 1.2, 1),
+    price('Essence of Horror', 1.5, 1)
+  ],
+  expedition: [
+    price("Olroth's Saga", 0.42, 3),
+    price('Thaumaturgic Flux (Level 19)', 0.0096, 1)
+  ],
+  verisium: [
+    price('Sovereign Alloy', 1.3, 6),
+    price('Mystic Alloy', 0.21, 2),
+    price('Prismatic Alloy', 0.09, -3),
+    price('Swift Alloy', 0.012, 0),
+    price('Runic Alloy', 0.002, 0)
   ],
   uniqueArmours: [
     price('The Eternal Spark', 0.35, 12, { baseType: 'Crystal Focus' })

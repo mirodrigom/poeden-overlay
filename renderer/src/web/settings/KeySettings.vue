@@ -11,6 +11,13 @@
         class="w-48 py-1"
       />
     </setting-row>
+    <setting-row
+      v-if="app.game === 'poe2'"
+      :label="t(':key_expedition')"
+      :help="t(':key_expedition_help')"
+    >
+      <hotkey-input v-model="expedition.hotkey" class="w-48 py-1" />
+    </setting-row>
     <setting-switch
       v-model="app.stashScroll"
       :label="t(':stash_scroll')"
@@ -93,7 +100,11 @@ import { computed } from "vue";
 import { useI18nNs } from "@/web/i18n";
 import { AppConfig } from "../Config";
 import type { ItemCheckWidget } from "../item-check/widget";
-import type { PanelWidget, PriceCheckWidget } from "../overlay/widgets";
+import type {
+  ExpeditionWidget,
+  PanelWidget,
+  PriceCheckWidget,
+} from "../overlay/widgets";
 import HotkeyInput from "./HotkeyInput.vue";
 import SettingGroup from "./SettingGroup.vue";
 import SettingRow from "./SettingRow.vue";
@@ -102,6 +113,7 @@ import SettingSwitch from "./SettingSwitch.vue";
 const { t } = useI18nNs("options");
 const app = computed(() => AppConfig());
 const panel = computed(() => AppConfig<PanelWidget>("panel")!);
+const expedition = computed(() => AppConfig<ExpeditionWidget>("expedition")!);
 const price = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
 const itemCheck = computed(() => AppConfig<ItemCheckWidget>("item-check")!);
 </script>
