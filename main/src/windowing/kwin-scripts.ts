@@ -66,6 +66,10 @@ function openOverlay(w) {
   w.skipPager = true;
   w.skipSwitcher = true;
   w.keepAbove = true;
+  // Electron can take it away when the window opens, and the game would cover it.
+  w.keepAboveChanged.connect(() => {
+    if (w === overlay && !w.keepAbove) w.keepAbove = true;
+  });
   // Without the focus, the game would go below the panels of the desktop.
   if (game && game.fullScreen && !game.keepAbove) {
     game.keepAbove = true;

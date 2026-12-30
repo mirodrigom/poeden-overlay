@@ -36,6 +36,10 @@ export interface ShortcutAction {
         text: string;
       }
     | {
+        type: "read-screen";
+        target: "expedition";
+      }
+    | {
         // Tells when the key goes down and up
         type: "hold";
         target: "cheat-sheet";
@@ -96,6 +100,7 @@ export type IpcEvent =
   | IpcTrackArea
   | IpcReadTemple
   | IpcTempleReading
+  | IpcExpeditionReading
   // events used by any type of Client:
   | IpcSaveConfig
   | IpcUpdaterState
@@ -179,6 +184,50 @@ export type TempleReadResult =
       temple: TempleOnScreen;
       /** Tiles, "card 2" or "medallion 2", that were not recognized with certainty */
       uncertain: string[];
+    }
+  | { status: "unavailable" | "capture-failed" | "not-found" };
+
+type IpcExpeditionReading = Event<
+  "MAIN->OVERLAY::expedition-reading",
+  ExpeditionReadResult
+>;
+
+/** An Expedition remnant, and the runes that it already has */
+export interface RemnantOnScreen {
+  slots: number;
+  /** `slot` counts from 1 */
+  runes: Array<{ slot: number; rune: string }>;
+  /** Slots with a rune that was not recognized with certainty */
+  uncertain: number[];
+  /** Where it is, in parts of the width and the height of the game */
+  box: { x: number; y: number; width: number; height: number };
+}
+
+/** A row of the book that lists what a remnant can give */
+export interface BookRecipe {
+  /** `null` for the ones that the player has not discovered */
+  runes: Array<string | null>;
+  /** Slot of the rune that the remnant already has, from 1 */
+  known?: number;
+  /** The runes and the space at their right, in parts of the game */
+  box: RemnantOnScreen["box"];
+}
+
+/** The label of a monster imprisoned by essences */
+export interface EssencesOnScreen {
+  /** `null` for the ones that were not recognized */
+  names: Array<string | null>;
+  isCorrupted: boolean;
+  /** The list of essences, in parts of the game. `x` is its centre */
+  box: { x: number; y: number; height: number };
+}
+
+export type ExpeditionReadResult =
+  | {
+      status: "ok";
+      remnants: RemnantOnScreen[];
+      book: BookRecipe[];
+      essences?: EssencesOnScreen;
     }
   | { status: "unavailable" | "capture-failed" | "not-found" };
 

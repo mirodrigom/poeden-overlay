@@ -698,7 +698,7 @@ function upgradeConfig(_config: Config): Config {
   const tradeWidget = config.widgets.find((w) => w.wmType === "price-check") as
     widget.PriceCheckWidget | undefined;
   if (tradeWidget) tradeWidget.tradeInOverlay ??= true;
-  for (const wmType of ["panel", "services", "temple"]) {
+  for (const wmType of ["panel", "services", "temple", "expedition"]) {
     if (config.widgets.some((w) => w.wmType === wmType)) continue;
     config.widgets.push({
       ...defaultConfig().widgets.find((w) => w.wmType === wmType)!,
@@ -803,6 +803,14 @@ function getConfigForHost(): HostConfig {
     actions.push({
       shortcut: delveGrid.toggleKey,
       action: { type: "trigger-event", target: "delve-grid" },
+      keepModKeys: true,
+    });
+  }
+  const expedition = AppConfig("expedition") as widget.ExpeditionWidget;
+  if (expedition.hotkey && config.game === "poe2") {
+    actions.push({
+      shortcut: expedition.hotkey,
+      action: { type: "read-screen", target: "expedition" },
       keepModKeys: true,
     });
   }

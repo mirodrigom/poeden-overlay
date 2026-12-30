@@ -21,5 +21,10 @@ const props = defineProps<{
   currency: CommonCurrency;
 }>();
 
-const text = computed(() => displayRounding(props.amount));
+const text = computed(() =>
+  // It would be rounded to 0.
+  props.amount > 0 && props.amount < 0.05
+    ? "< 0.1"
+    : displayRounding(props.amount),
+);
 </script>

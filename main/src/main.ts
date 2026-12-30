@@ -18,6 +18,7 @@ import { PoedenApi } from "./poeden";
 import { TradeApi } from "./trade";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
+import { ExpeditionReader } from "./expedition/ExpeditionReader";
 import { TempleReader } from "./temple/TempleReader";
 import { installLauncher } from "./linux-launcher";
 
@@ -149,6 +150,7 @@ let tray: AppTray;
           overlay,
           poeWindow,
           eventPipe,
+          new ExpeditionReader(eventPipe, logger, overlay, poeWindow),
         );
         eventPipe.onEventAnyClient(
           "CLIENT->MAIN::update-host-config",

@@ -129,8 +129,15 @@ test("the script in KWin takes only the overlay, not the panel window", () => {
       managed: true,
       normalWindow: true,
       captionChanged: signal,
+      keepAboveChanged: { connect: (cb) => (changed = cb) },
     };
+    let changed = () => {};
     added.forEach((cb) => cb(w));
+    if (w.keepAbove) {
+      // As Electron does when it opens the window over a game already running
+      w.keepAbove = false;
+      changed();
+    }
     return Boolean(w.keepAbove);
   };
   assert.equal(open("PoEden Overlay"), true);

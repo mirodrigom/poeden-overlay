@@ -8,6 +8,9 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 - **Game in another language**: the price check explains it, and one button changes the overlay to the language of the game and checks the item again. Path of Exile 1 also tells you, before it only said that the item could not be read.
 - **Items that cannot be read**: their text no longer goes out of the window.
 - **Help**: the README has a Troubleshooting section.
+- **Expedition prices** (Path of Exile 2): `Ctrl + E` shows what the recipes are worth, in divine, chaos or exalted orbs. With the **Runeshape Combinations** book open, the price is beside each recipe. With it closed, the recipes are under each remnant on the screen, also the ones that you have not discovered, and the most valuable remnant is marked. If the screen cannot be read, you enter the remnant by hand. The key is in **Settings > Keys**.
+- **Essences, experimental** (Path of Exile 2, in English): `Ctrl + E` over a monster imprisoned by essences shows what each one is worth, and if it is worth using a Vaal Orb on it: how probable it is to end up with something better, and by how much. The chances are approximate: the game does not publish them.
+- **KDE on Wayland**: the overlay no longer opens behind the game when the game was already running, and it can read the screen while Spectacle is open.
 
 ## 0.3.0 (2026-12-29)
 
