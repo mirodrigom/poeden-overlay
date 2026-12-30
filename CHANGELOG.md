@@ -4,6 +4,8 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+- **Clipboard**: after checking an item with `Ctrl + D`, what you had copied is always put back. Before, the text of the item stayed, unless you turned on an option.
+
 ## 0.4.0 (2026-12-30)
 
 - **Game that minimizes**: the panel explains, once, what to do if the game minimizes when you open the overlay: set it to Windowed Fullscreen. The overlay does not read the settings of the game, so everyone sees it.
