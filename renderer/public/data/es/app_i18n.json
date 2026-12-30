@@ -70,6 +70,12 @@
     "find_in_stash": "Encontrar en el alijo",
     "parse_error": "Se produjo un error al analizar el objeto",
     "parse_error_help": "Esto probablemente sea un error. Puedes informarlo en GitHub.",
+    "wrong_language": "El overlay está en otro idioma",
+    "wrong_language_help": "El juego está en {0} y el overlay en {1}. Para leer los ítems, los dos tienen que estar en el mismo.",
+    "wrong_language_switch": "Cambiar el overlay a {0}",
+    "wrong_language_hold": "Mantené {0} hasta tener el mouse sobre el botón.",
+    "wrong_language_unsupported": "El overlay no puede leer los ítems de este juego en {0}",
+    "wrong_language_unsupported_help": "Cambiá el idioma del juego a uno de estos: {0}.",
     "unknown": "Objeto desconocido",
     "unknown_help": "Si este objeto se introdujo en esta liga, probablemente será compatible en la próxima actualización.",
     "identification": "Estás intentando evaluar un objeto único no identificado con tipo base \"{0}\". ¿Cuál es?",
@@ -536,7 +542,9 @@
     "how_to_get": "Cómo conseguirlo",
     "game": "Juego",
     "restart_for": "Reiniciá el overlay para usarlo sobre “{0}”.",
-    "restart": "Reiniciar"
+    "restart": "Reiniciar",
+    "fullscreen_tip": "¿El juego se minimiza al abrir el overlay? En sus opciones gráficas, poné el modo de pantalla completa en ventana (Windowed Fullscreen).",
+    "fullscreen_tip_ok": "Entendido"
   },
   "options": {
     "section_account": "Cuenta",

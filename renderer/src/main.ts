@@ -1,8 +1,9 @@
-import { createApp, watch } from "vue";
+import { createApp } from "vue";
 import App from "./web/App.vue";
 import * as I18n from "./web/i18n";
 import * as Data from "./assets/data";
 import { initConfig, AppConfig } from "./web/Config";
+import { watchLanguage } from "./web/language";
 import { Host } from "./web/background/IPC";
 (async function () {
   await initConfig();
@@ -10,13 +11,7 @@ import { Host } from "./web/background/IPC";
   await Data.init(AppConfig().language);
   await Host.init();
 
-  watch(
-    () => AppConfig().language,
-    async () => {
-      await Data.loadForLang(AppConfig().language);
-      await I18n.loadLang(AppConfig().language);
-    },
-  );
+  watchLanguage();
 
   const app = createApp(App);
   app.use(i18nPlugin);

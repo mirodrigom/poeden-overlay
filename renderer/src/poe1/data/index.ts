@@ -1,4 +1,5 @@
 import fnv1a from "@sindresorhus/fnv1a";
+import { dataLanguage } from "@/poe1/languages";
 import type {
   BaseType,
   Stat,
@@ -282,13 +283,6 @@ async function loadForLang(lang: string) {
   CLIENT_STRINGS = await loadClientStrings<TranslationDict>(`poe1/${lang}`);
   await loadItems(lang);
   await loadStats(lang);
-}
-
-/** The languages that the item data of Path of Exile 1 has */
-const LANGUAGES = ["en", "ru", "ko", "cmn-Hant"];
-
-export function dataLanguage(language: string): string {
-  return LANGUAGES.includes(language) ? language : "en";
 }
 
 let loaded: { lang: string; done: Promise<void> } | undefined;

@@ -154,6 +154,8 @@ export interface Config {
   widgets: widget.Widget[];
   fontSize: number;
   showAttachNotification: boolean;
+  /** Until the player closes it, once */
+  showFullscreenTip: boolean;
   overlayAlwaysClose: boolean;
   enableAlphas: boolean;
   alphas: Array<"library" | "beta-coe">;
@@ -171,6 +173,7 @@ export const defaultConfig = (): Config => ({
   hideOverlayOnBlur: false,
   restoreClipboard: false,
   showAttachNotification: true,
+  showFullscreenTip: true,
   commands: [
     {
       text: "/hideout",
@@ -683,6 +686,7 @@ function upgradeConfig(_config: Config): Config {
   // Not tied to `configVersion`: that number belongs to Exiled Exchange 2.
   config.windowOpacity ??= 90;
   config.game ??= "poe2";
+  config.showFullscreenTip ??= true;
   // The settings are a tab of the panel now, and the tips are gone.
   config.widgets = config.widgets.filter((w) => w.wmType !== "settings");
   delete (config as any).tipsFrequency;

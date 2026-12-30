@@ -122,8 +122,12 @@
     "victorious": "Victorious",
     "cowardly": "Cowardly",
     "deadly": "Deadly",
-    "wrong_language": "POE2 language doesn't match PoEden Overlay",
-    "wrong_language_help": "POE2 is set to {0} but PoEden Overlay is currently set to {1}",
+    "wrong_language": "The overlay is in another language",
+    "wrong_language_help": "The game is in {0} and the overlay in {1}. To read the items, both have to be in the same one.",
+    "wrong_language_switch": "Change the overlay to {0}",
+    "wrong_language_hold": "Hold {0} until the mouse is over the button.",
+    "wrong_language_unsupported": "The overlay cannot read the items of this game in {0}",
+    "wrong_language_unsupported_help": "Change the language of the game to one of these: {0}.",
     "duplicates": "Duplicates: {0}"
   },
   "item_category": {
@@ -565,7 +569,9 @@
     "how_to_get": "How to get it",
     "game": "Game",
     "restart_for": "Restart the overlay to use it over “{0}”.",
-    "restart": "Restart"
+    "restart": "Restart",
+    "fullscreen_tip": "Does the game minimize when you open the overlay? Set its display mode to Windowed Fullscreen, in the graphics options.",
+    "fullscreen_tip_ok": "Got it"
   },
   "options": {
     "section_account": "Account",

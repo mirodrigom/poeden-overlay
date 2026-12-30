@@ -17,7 +17,7 @@
 
 **Something fails?** [Report it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=bug.yml) · **An idea?** [Suggest it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=idea.yml)
 
-[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
+[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Troubleshooting](#troubleshooting) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
 
 <img src="./docs/images/services.png" width="720" alt="Panel with the most searched services, their offers and prices. One offer shows the message for its seller.">
 
@@ -66,6 +66,39 @@ Without the game, click the icon in the system tray, or open the app again: the 
 4. Put the game in **Windowed Fullscreen**: nothing can be drawn over exclusive fullscreen. If the game runs as administrator, the overlay has to as well.
 
 The app looks for a new version on GitHub every time it starts. If there is one, it tells you: choose **Update now**, and it downloads it, installs it and opens again. The portable version takes you to the download instead.
+
+## Troubleshooting
+
+### The game minimizes when I open the overlay
+
+The game is in exclusive **Fullscreen**. The overlay takes the focus when it opens, and in that mode the game minimizes when it loses it.
+
+1. In the game, open the graphics options and set the display mode to **Windowed Fullscreen**.
+2. Close the game and open it again, to check that the change was saved.
+
+If it goes back to **Fullscreen** (Path of Exile 2, on Windows), you can change it by hand. The overlay never reads or changes this file:
+
+1. Close the game completely. It can write its settings when it closes, and replace your changes.
+2. Open `Documents\My Games\Path of Exile 2\poe2_production_Config.ini` and make a copy of it.
+3. Change these two lines, which are in the `[DISPLAY]` section, and save:
+
+   ```ini
+   borderless_windowed_fullscreen=true
+   fullscreen=false
+   ```
+
+4. Open the game.
+
+If you use the NVIDIA App or GeForce Experience, check that it does not optimize the game automatically: its optimized profile can turn **Fullscreen** on again.
+
+### The price check closes when I move the mouse
+
+This is intended. `Ctrl + D` opens a quick view, which closes when you release `Ctrl` and move the mouse away.
+
+- **To use the window:** hold `Ctrl` until the mouse is over it.
+- **To keep it open:** press `Ctrl + Alt + D` instead.
+
+These are the default keys. If the game minimizes when the mouse reaches the window, see the section above.
 
 ## Report a problem
 

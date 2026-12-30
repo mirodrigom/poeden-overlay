@@ -59,24 +59,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18nNs } from "@/web/i18n";
-import { AppConfig, defaultConfig, type Config } from "../Config";
+import { AppConfig, defaultConfig } from "../Config";
+import { LANGUAGES, setLanguage } from "../language";
 import SettingGroup from "./SettingGroup.vue";
 import SettingNumber from "./SettingNumber.vue";
 import SettingRow from "./SettingRow.vue";
 import SettingSwitch from "./SettingSwitch.vue";
 
-const LANGUAGES: Record<Config["language"], string> = {
-  "en": "English",
-  "ru": "Русский",
-  "cmn-Hant": "正體中文",
-  "ko": "한국어",
-  "ja": "日本語",
-  "de": "Deutsch",
-  "es": "Español",
-  "pt": "Português (Brasil)",
-  "fr": "Français",
-  "th": "ภาษาไทย",
-};
 const CLEAR = "rgba(255, 255, 255, 0)";
 
 const { t } = useI18nNs("options");
@@ -92,10 +81,7 @@ const dimGame = computed({
 });
 const language = computed({
   get: () => app.value.language,
-  set(value) {
-    app.value.language = value;
-    if (value !== "cmn-Hant") app.value.realm = "pc-ggg";
-  },
+  set: setLanguage,
 });
 const useInternationalSite = computed({
   get: () => app.value.preferredTradeSite === "www",

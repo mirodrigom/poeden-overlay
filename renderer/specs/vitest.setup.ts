@@ -139,6 +139,7 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
     ],
     fontSize: 12,
     showAttachNotification: true,
+    showFullscreenTip: true,
     overlayAlwaysClose: false,
     enableAlphas: false,
     alphas: [],

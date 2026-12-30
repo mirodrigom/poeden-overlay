@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { dataLanguage } from "@/poe1/data";
+import { dataLanguage } from "@/poe1/languages";
 import { ItemRarity, type ParsedItem } from "@/poe1/parser";
 import type { Poe1Price } from "@/poe1/prices";
 import { useLeagues } from "@/web/background/Leagues";
