@@ -1,6 +1,6 @@
 <template>
   <div class="pointer-events-none absolute inset-0 text-gray-200">
-    <p
+    <div
       v-for="(row, i) in bookRows"
       :key="`book-${readingId}-${i}`"
       :class="[$style.price, { [$style.best]: row.isBest }]"
@@ -12,13 +12,19 @@
           t(":up_to")
         }}</span>
         <span v-else-if="row.isEstimate" class="mr-1 text-gray-400">~</span>
+        <span v-else-if="row.isFromTrade" class="mr-1 text-gray-400">{{
+          t(":from")
+        }}</span>
         <currency-amount
           :amount="row.price.amount"
           :currency="row.price.currency"
         />
       </template>
-      <span v-else class="text-gray-500">{{ t(":no_price") }}</span>
-    </p>
+      <span v-else-if="row.isGuess" class="text-gray-500">{{
+        t(":no_price")
+      }}</span>
+      <span v-else><missing-price :reward="row.reward" /></span>
+    </div>
     <section
       v-for="(card, i) in cards"
       :key="`${readingId}-${i}`"
@@ -44,7 +50,35 @@
       :is-corrupted="essences.isCorrupted"
     />
 
-    <section :class="$style.status" :aria-label="t(':name')">
+    <screen-prices
+      v-if="onScreen"
+      :key="`prices-${readingId}`"
+      :min="onScreen.min"
+      :ritual="onScreen.ritual"
+      :stash="onScreen.stash"
+    />
+
+    <rumour-card
+      v-if="rumours"
+      :key="`rumours-${readingId}`"
+      :rumours="rumours"
+      :stars="config.rumourStars"
+    />
+
+    <p
+      v-if="reading?.status === 'reading'"
+      :class="$style.reading"
+      :style="readingStyle"
+      role="status"
+    >
+      <i class="fas fa-circle-notch fa-spin text-gold-400" aria-hidden="true" />
+      {{ t(":reading") }}
+    </p>
+    <section
+      v-else-if="!hasCard || account.isDisconnected.value || initialLoading()"
+      :class="$style.status"
+      :aria-label="t(':name')"
+    >
       <p v-if="account.isDisconnected.value" class="text-red-400" role="status">
         {{ t(":disconnected") }}
       </p>
@@ -56,17 +90,21 @@
       >
         {{ t(":book_unknown") }}
       </p>
-      <template v-if="reading?.status === 'ok'">
-        <button
-          class="text-gray-400 hover:text-gray-100"
-          @click="isManual = !isManual"
-        >
-          {{ t(":by_hand") }}
-        </button>
-      </template>
-      <p v-else-if="reading" class="text-orange-300" role="status">
+      <p
+        v-if="reading && reading.status !== 'ok'"
+        class="text-orange-300"
+        role="status"
+      >
         {{ t(`:read_${reading.status}`) }}
       </p>
+      <button
+        v-if="canOpenByHand"
+        class="text-gray-400 hover:text-gray-100"
+        :aria-expanded="isManual"
+        @click="isManual = !isManual"
+      >
+        {{ t(":by_hand") }}
+      </button>
       <div v-if="isManual" class="mt-2">
         <div class="mb-2 flex gap-2">
           <label class="flex-1"
@@ -105,6 +143,7 @@
 
 <script lang="ts">
 import type { ExpeditionWidget, WidgetSpec } from "../overlay/interfaces";
+import { DEFAULT_MIN } from "../screen-prices/prices";
 
 export default {
   widget: {
@@ -118,6 +157,8 @@ export default {
       wmZorder: "exclusive",
       wmFlags: ["hide-on-blur", "menu::skip"],
       hotkey: "Ctrl + E",
+      minPrices: { ritual: { ...DEFAULT_MIN }, stash: { ...DEFAULT_MIN } },
+      rumourStars: {},
     }),
   } satisfies WidgetSpec,
 };
@@ -135,6 +176,7 @@ import {
 } from "vue";
 import type { ExpeditionReadResult } from "@ipc/types";
 import { Host } from "@/web/background/IPC";
+import { useLeagues } from "@/web/background/Leagues";
 import { usePoedenAccount } from "@/web/background/Poeden";
 import { usePoeninja } from "@/web/background/Prices";
 import { useClientLog } from "@/web/client-log/client-log";
@@ -142,8 +184,13 @@ import { useI18nNs } from "@/web/i18n";
 import { AppConfig } from "../Config";
 import type { WidgetManager } from "../overlay/interfaces";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
+import RumourCard from "../rumours/RumourCard.vue";
+import ScreenPrices from "../screen-prices/ScreenPrices.vue";
+import { rememberTab } from "../screen-prices/stash-tabs";
 import EssenceAdvice from "./EssenceAdvice.vue";
 import { adviseEssences } from "./essences";
+import { forgetQuestion, gemPrice } from "./gem-prices";
+import MissingPrice from "./MissingPrice.vue";
 import RemnantOffers from "./RemnantOffers.vue";
 import {
   MAX_SLOTS,
@@ -170,6 +217,7 @@ const account = usePoedenAccount();
 const { findPriceByQuery, queuePricesFetch, initialLoading, divineRates } =
   usePoeninja();
 const { areaLevel } = useClientLog();
+const leagues = useLeagues();
 
 const reading = shallowRef<ExpeditionReadResult | null>(null);
 const readingId = shallowRef(0);
@@ -193,13 +241,27 @@ nextTick(() => {
 
 const listener = Host.onEvent("MAIN->OVERLAY::expedition-reading", (e) => {
   reading.value = e;
+  forgetQuestion();
+  if (e.status === "reading") {
+    isManual.value = false;
+    // So they are ready with the result
+    queuePricesFetch();
+    wm.show(props.config.wmId);
+    return;
+  }
   readingId.value++;
-  isManual.value = e.status !== "ok";
+  if (e.status === "ok" && e.stash) {
+    rememberTab(leagues.selectedId.value ?? "", e.stash);
+  }
+  // The key is also for other things, so a screen without anything to value is
+  // not a reason to ask for a remnant.
+  isManual.value = e.status !== "ok" && e.status !== "not-found";
   queuePricesFetch();
   wm.show(props.config.wmId);
 });
 onUnmounted(() => {
   listener.abort();
+  forgetQuestion();
 });
 
 function priceOf(reward: string) {
@@ -207,7 +269,11 @@ function priceOf(reward: string) {
   const price =
     findPriceByQuery({ ns: "ITEM", name }) ??
     findPriceByQuery({ ns: "GEM", name });
-  return price?.primaryValue;
+  return (
+    price?.primaryValue ??
+    gemPrice(leagues.selectedId.value ?? "", reward)?.value ??
+    undefined
+  );
 }
 
 /** Without the log, the level stays at 1. */
@@ -232,7 +298,11 @@ const bookRows = computed(() => {
     const right = box.x + box.width;
     return {
       price: value === null ? null : toCurrency(value, divineRates.value),
+      reward: offers[0].recipe.reward,
       isGuess: offers.length > 1,
+      isFromTrade: Boolean(
+        gemPrice(leagues.selectedId.value ?? "", offers[0].recipe.reward),
+      ),
       isEstimate: estimateGem(offers[0].recipe.reward) !== null,
       isBest: rows.length > 1 && highest > 0 && value === highest,
       names: offers
@@ -267,6 +337,39 @@ const essences = computed(() => {
         : { right: `calc(${(1 - box.x) * 100}% + ${distance})` }),
     },
   };
+});
+
+const onScreen = computed(() => {
+  if (reading.value?.status !== "ok") return null;
+  const { ritual, stash } = reading.value;
+  const { minPrices } = props.config;
+  if (ritual) return { ritual, stash: undefined, min: minPrices.ritual };
+  return stash ? { ritual: undefined, stash, min: minPrices.stash } : null;
+});
+
+const rumours = computed(() =>
+  reading.value?.status === "ok" ? reading.value.rumours : undefined,
+);
+
+/** All about what it read is on its own card. */
+const hasCard = computed(() => !!onScreen.value || !!rumours.value);
+
+/** Over what it is reading, or at the top while it does not know what it is */
+const readingStyle = computed(() => {
+  const box =
+    reading.value?.status === "reading" ? reading.value.box : undefined;
+  return box
+    ? {
+        left: `${(box.x + box.width / 2) * 100}%`,
+        top: `${(box.y + box.height / 2) * 100}%`,
+        transform: "translate(-50%, -50%)",
+      }
+    : { left: "50%", top: "1rem", transform: "translateX(-50%)" };
+});
+
+const canOpenByHand = computed(() => {
+  const status = reading.value?.status;
+  return status === "not-found" || (status === "ok" && !hasCard.value);
 });
 
 const isBookUnknown = computed(
@@ -324,6 +427,11 @@ const cards = computed(() => {
 
 .best {
   @apply border-gold-400;
+}
+
+.reading {
+  @apply absolute flex items-center gap-3 whitespace-nowrap rounded-sm border border-gold-400 px-4 py-2 text-base;
+  background: rgb(18 21 24 / 0.94);
 }
 
 .status {

@@ -1,6 +1,16 @@
 <template>
   <section class="layout-column min-h-0" :aria-label="t(':title')">
     <div class="mb-2 flex items-center gap-2">
+      <button
+        class="btn"
+        :class="{ [$style.stale]: isStale }"
+        :disabled="isSearching"
+        @click="search()"
+        @mouseenter="searchSoon"
+        @mouseleave="cancelSoon"
+      >
+        {{ t(":search") }}
+      </button>
       <online-filter :filters="filters" :api="api" />
       <div v-if="api === 'bulk'" class="flex gap-1">
         <button
@@ -30,18 +40,15 @@
           · {{ t(":saved", [minutesOld]) }} <i class="fas fa-redo text-xs"></i>
         </button>
       </span>
-      <button
-        class="btn"
-        :class="{ [$style.stale]: isStale }"
-        :disabled="isSearching"
-        @click="search()"
-      >
-        {{ t(":search") }}
-      </button>
       <trade-links ref="links" class="h-7" :get-link="getLink" />
     </div>
 
-    <p v-if="isSearching" class="py-2 text-gray-400" role="status">
+    <p
+      v-if="isSearching"
+      class="py-2"
+      :class="secondsLeft ? 'text-red-400' : 'text-gray-400'"
+      role="status"
+    >
       {{ secondsLeft ? t(":waiting", [secondsLeft]) : t(":searching") }}
     </p>
     <div
@@ -129,6 +136,7 @@
         </li>
       </ul>
     </template>
+    <p v-else class="py-2 text-gray-400">{{ t(":not_yet") }}</p>
   </section>
 </template>
 
@@ -178,8 +186,8 @@ const links = shallowRef<InstanceType<typeof TradeLinks> | null>(null);
 const found = shallowRef<Listings | null>(null);
 const failure = shallowRef<SearchError | null>(null);
 const isSearching = shallowRef(false);
-/** The filters changed after the search */
-const isStale = shallowRef(false);
+/** Nothing was searched with these filters. */
+const isStale = shallowRef(true);
 const wasWithoutStats = shallowRef(false);
 const opened = shallowRef<string | null>(null);
 
@@ -218,7 +226,24 @@ async function choose(chosen: CommonCurrency) {
 let searchId = 0;
 onUnmounted(() => {
   searchId++;
+  cancelSoon();
 });
+
+/** So passing over the button on the way to another place does not search */
+const HOVER_MS = 150;
+let hover: ReturnType<typeof setTimeout> | undefined;
+
+/** Only once for the same filters: without changing them, the answer is the same. */
+function searchSoon() {
+  cancelSoon();
+  hover = setTimeout(() => {
+    if (isStale.value && !isSearching.value) search();
+  }, HOVER_MS);
+}
+
+function cancelSoon() {
+  clearTimeout(hover);
+}
 
 async function search(isRefresh = false) {
   const id = ++searchId;
@@ -254,6 +279,20 @@ watch(
     isStale.value = true;
   },
   { deep: true },
+);
+
+// Checking an item does not search: the player chooses the filters first.
+watch(
+  () => props.item,
+  () => {
+    searchId++;
+    cancelSoon();
+    found.value = null;
+    failure.value = null;
+    waitUntil.value = null;
+    isSearching.value = false;
+    isStale.value = true;
+  },
 );
 
 const canOpen = (r: Listing) => r.mods.length > 0 || Boolean(r.whisper);

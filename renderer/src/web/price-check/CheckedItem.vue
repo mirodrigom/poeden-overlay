@@ -43,7 +43,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, watch, ref, computed, nextTick } from "vue";
+import { defineComponent, PropType, watch, ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ParsedItem } from "@/parser";
 import TradeResults from "./trade/TradeResults.vue";
@@ -153,17 +153,6 @@ export default defineComponent({
         performance.mark("checked-item-switch-item-end");
       },
       { immediate: true, deep: true },
-    );
-
-    // One search for each item that the player checks. After changing the
-    // filters, it waits for them to ask again.
-    watch(
-      () => props.item,
-      async () => {
-        await nextTick();
-        await tradeResults.value?.search();
-      },
-      { immediate: true },
     );
 
     // The exchange has no "instant buyout".

@@ -96,7 +96,16 @@ async function run() {
   await shoot('settings', panel)
 
   await checkItem(UNIQUE_ITEM, byText('The Eternal Spark', '*'), 'price-unique', `${byText('The Eternal Spark', 'header')}.parentElement`)
-  await checkItem(RARE_ITEM, byText('DemoSeller#0001', 'span'), 'price-rare', 'document.querySelector("#price-window")')
+  const priceWindow = 'document.querySelector("#price-window")'
+  const search = `[...(${priceWindow}?.querySelectorAll('section button.btn') ?? [])].find((el) => el.textContent.trim() === 'Search')`
+  send('MAIN->CLIENT::item-text', { target: 'price-check', clipboard: RARE_ITEM, position: { x: 400, y: 400 }, focusOverlay: true })
+  await until(search, 'button to search')
+  await sleep(1000)
+  // Checking an item does not search by itself.
+  if (await js(`Boolean(${byText('DemoSeller#0001', 'span')})`)) throw new Error('It searched without asking')
+  await js(`${search}.dispatchEvent(new MouseEvent('mouseenter'))`)
+  await until(byText('DemoSeller#0001', 'span'), 'price-rare')
+  await shoot('price-rare', priceWindow)
 }
 
 app.whenReady().then(run).then(

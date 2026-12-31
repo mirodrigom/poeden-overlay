@@ -17,9 +17,16 @@ const WAYLAND_RESTORE_AFTER = 300;
 const WAYLAND_POLLS = 14;
 const WAYLAND_RETRY_AT = 6;
 
+/** The game can answer both presses of a repeated copy, the second one late. */
+const LATE_COPY_AFTER = 300;
+
 export class HostClipboard {
   private pollPromise?: Promise<string>;
   private elapsed = 0;
+  /**
+   * Only for text that the game has to paste: if it is slow, it pastes what
+   * was restored. An item is always copied before restoring.
+   */
   private shouldRestore = false;
   private initialDelay = POLL_DELAY;
 
@@ -41,9 +48,8 @@ export class HostClipboard {
       return await this.pollPromise;
     }
 
-    let textBefore = clipboard.readText();
+    const textBefore = clipboard.readText();
     if (isPoeItem(textBefore)) {
-      textBefore = "";
       if (process.platform !== "linux") {
         clipboard.writeText("");
       } else {
@@ -61,9 +67,13 @@ export class HostClipboard {
         const textAfter = clipboard.readText();
 
         if (isPoeItem(textAfter)) {
-          if (this.shouldRestore) {
-            clipboard.writeText(textBefore);
-          }
+          clipboard.writeText(textBefore);
+          setTimeout(() => {
+            if (this.isPolling || textBefore === textAfter) return;
+            if (clipboard.readText() === textAfter) {
+              clipboard.writeText(textBefore);
+            }
+          }, LATE_COPY_AFTER);
           this.pollPromise = undefined;
           resolve(textAfter);
         } else {
@@ -71,9 +81,7 @@ export class HostClipboard {
           if (this.elapsed < POLL_LIMIT) {
             setTimeout(poll, POLL_DELAY);
           } else {
-            if (this.shouldRestore) {
-              clipboard.writeText(textBefore);
-            }
+            clipboard.writeText(textBefore);
             this.pollPromise = undefined;
 
             if (!isPoeItem(textAfter)) {
@@ -95,17 +103,28 @@ export class HostClipboard {
     const marker = `__EE2_FORCE_EMPTY_${Date.now()}`;
     await input.writeText(marker);
     let text = "";
-    for (let i = 0; i < WAYLAND_POLLS && !isPoeItem(text); i++) {
+    let i = 0;
+    for (; i < WAYLAND_POLLS && !isPoeItem(text); i++) {
       // The first one can be lost while the hotkey is still down.
       if (i === 0 || i === WAYLAND_RETRY_AT) await input.tap("Ctrl", "C");
       await setTimeoutAsync(POLL_DELAY);
       text = await input.readText();
     }
     const isItem = Boolean(isPoeItem(text));
-    if (isItem ? this.shouldRestore : text === marker) {
-      await input.writeText(textBefore);
+    if (isItem || text === marker) await input.writeText(textBefore);
+    if (isItem && i > WAYLAND_RETRY_AT) {
+      this.undoLateCopy(input, text, textBefore).catch(() => {});
     }
     return isItem ? text : null;
+  }
+
+  private async undoLateCopy(
+    input: WaylandInput,
+    copied: string,
+    textBefore: string,
+  ) {
+    await setTimeoutAsync(LATE_COPY_AFTER);
+    if ((await input.readText()) === copied) await input.writeText(textBefore);
   }
 
   async restoreAfterOnWayland(input: WaylandInput, task: () => Promise<void>) {

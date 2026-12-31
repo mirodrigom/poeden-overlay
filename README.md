@@ -27,11 +27,15 @@
 
 | | | PoE 1 | PoE 2 |
 | --- | --- | :---: | :---: |
-| 💰 **Item prices** | `Ctrl + D` over an item. Currency and uniques show their price; the rest, the listings of the trade site | ✅ | ✅ |
+| 💰 **Item prices** | `Ctrl + D` over an item. Currency and uniques show their price; for the rest, you choose the modifiers and see the listings of the trade site | ✅ | ✅ |
 | ⚔️ **Services** | Carries, ascendancies and leveling from PoEden. It writes the message for the seller and you send it | ✅ | ✅ |
 | 🏛️ **Vaal Temple** | Which cards to play and where. **Read screen** copies your temple from the console | — | ✅ |
 | 💥 **Expedition** | `Ctrl + E` shows what each recipe of the remnants on the screen is worth | — | ✅ |
 | 💎 **Essences** (experimental) | `Ctrl + E` shows what the essences of an imprisoned monster are worth, and if corrupting them pays | — | ✅ |
+| 🩸 **Ritual** | `Ctrl + E` marks the rewards that are worth something. You choose from what price on the overlay itself | — | ✅ |
+| 📦 **Value of the stash** | `Ctrl + E` with a special tab open (currency, essences, runes…) shows what it is worth | — | ✅ |
+| 🏝️ **Island Rumours** | `Ctrl + E` on Uncharted Waters says which island each rumour is about and which one is best. In English | — | ✅ |
+| 🧭 **Tablets and waystones** | You choose the modifiers and it writes the search for the stash. In English | — | ✅ |
 | 🔎 **Stash searches** | Your saved searches, with one key | ✅ | ✅ |
 | 🗺️ **Cheat sheets** | Your own images, while you hold a key | ✅ | ✅ |
 | 💬 **Chat commands** | `/hideout` and others, with one key | ✅ | ✅ |
@@ -51,7 +55,7 @@ Without the game, click the icon in the system tray, or open the app again: the 
 | **Disk** | About 400 MB | About 130 MB |
 | **Also** | Internet, and a free [PoEden](https://poeden.com) account | The same |
 
-**Read screen** needs Windows, or KDE with the game on Wayland. Elsewhere you copy the temple by hand. **Expedition** needs Windows, or KDE with Spectacle; elsewhere you enter the remnant by hand.
+**Read screen** needs Windows, or KDE with the game on Wayland. Elsewhere you copy the temple by hand. **Expedition**, **Ritual**, **Essences**, **Island Rumours** and **Value of the stash** need Windows, or KDE with Spectacle; elsewhere you can only enter the remnants of Expedition, by hand.
 
 ## Install
 
@@ -133,7 +137,7 @@ A security problem goes in a [private report](https://github.com/mirodrigom/poed
 <img src="./docs/images/how-it-works.svg" alt="The game and the overlay run on your computer. Prices, services and the temple planner use poeden.com. Price checks go straight from your computer to the GGG trade site.">
 
 - **PoEden** gets your API key and what you ask for: a league, a category, or the message for a seller. It never gets your trade listings or your session of the trade site.
-- **The trade site** is asked from your computer, only when you check an item or press **Search**. The overlay follows the limits that the site announces in each answer and waits when it has to.
+- **The trade site** is asked from your computer, only when you press **Search** or put the mouse over it, or when you press **See price**. Checking an item does not ask it anything. The overlay follows the limits that the site announces in each answer and waits when it has to.
 - **The trade cache** answers the same search again for 15 minutes without asking the site. It also counts as the same if only the order or the stats that are off change. **↻** asks again.
 
 ## What it does and does not do
@@ -141,6 +145,7 @@ A security problem goes in a [private report](https://github.com/mirodrigom/poed
 - **Listings come from the trade site's internal endpoints (`/api/trade` for Path of Exile 1, `/api/trade2` for 2)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
 - Only the three routes that a price check needs are reachable; `main/specs/rules.test.mjs` checks this. PoEden's servers never receive the listings or your session.
 - One key press or click does one thing in the game. No message is sent for you.
+- It takes one picture of the screen for each key press, and only then. The picture is read on your computer and is not kept.
 - It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
 - The API key stays in the main process, encrypted with the system keyring. Without a keyring, it is kept only until you close the app.
 
@@ -198,6 +203,8 @@ GitHub Actions then builds the three files and publishes them. Before that, it i
 ## Credits
 
 Fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), itself a fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade), which also gives the item data of [Path of Exile 1](./renderer/src/poe1/README.md). MIT, see [LICENSE](./LICENSE). The `docs/` folder (except `docs/images`) and `DEVELOPING.md` are theirs and describe the original app.
+
+The recognition of Ritual rewards, stash tabs and island rumours, and the modifiers of tablets and waystones, come from [poe2pricer](https://github.com/meshkov/poe2pricer) and [poe2-ritual-checker](https://github.com/Dev-Jahn/poe2-ritual-checker), both MIT: see [main/data/NOTICE.md](./main/data/NOTICE.md).
 
 Do not send changes from here to Exiled Exchange 2: its AI policy does not accept code written with these tools.
 

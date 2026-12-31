@@ -1,0 +1,546 @@
+{
+  "waystones": [
+    {
+      "text": "#% increased Monster Damage",
+      "max": 24
+    },
+    {
+      "text": "#% more Monster Life",
+      "max": 30
+    },
+    {
+      "text": "Monster Damage Penetrates #% Elemental Resistances",
+      "max": 16
+    },
+    {
+      "text": "Monsters Break Armour equal to #% of Physical Damage dealt",
+      "max": 45
+    },
+    {
+      "text": "Monsters deal #% of Damage as Extra Chaos",
+      "max": 24
+    },
+    {
+      "text": "Monsters deal #% of Damage as Extra Cold",
+      "max": 24
+    },
+    {
+      "text": "Monsters deal #% of Damage as Extra Fire",
+      "max": 24
+    },
+    {
+      "text": "Monsters deal #% of Damage as Extra Lightning",
+      "max": 24
+    },
+    {
+      "text": "Monsters have #% chance to inflict Bleeding on Hit",
+      "max": 25
+    },
+    {
+      "text": "Monsters have #% chance to Poison on Hit",
+      "max": 40
+    },
+    {
+      "text": "Monsters have #% increased Accuracy Rating",
+      "max": 50
+    },
+    {
+      "text": "Monsters have #% increased Attack, Cast and Movement Speed",
+      "max": 15
+    },
+    {
+      "text": "Monsters have #% increased Critical Hit Chance",
+      "max": 300
+    },
+    {
+      "text": "Monsters have #% increased Stun Buildup",
+      "max": 110
+    },
+    {
+      "text": "#% less effect of Curses on Monsters",
+      "max": 50
+    },
+    {
+      "text": "+#% Monster Elemental Resistances",
+      "max": 40
+    },
+    {
+      "text": "-#% maximum Player Resistances",
+      "max": 10
+    },
+    {
+      "text": "Area has patches of Chilled Ground"
+    },
+    {
+      "text": "Area has patches of Ignited Ground"
+    },
+    {
+      "text": "Area has patches of Shocked Ground"
+    },
+    {
+      "text": "Monster have #% increased Elemental Ailment Application",
+      "max": 130
+    },
+    {
+      "text": "Monsters are Armoured"
+    },
+    {
+      "text": "Monsters are Evasive"
+    },
+    {
+      "text": "Monsters gain #% of maximum Life as Extra maximum Energy Shield",
+      "max": 25
+    },
+    {
+      "text": "Monsters have #% increased Stun Threshold",
+      "max": 79
+    },
+    {
+      "text": "Monsters take #% reduced Extra Damage from Critical Hits",
+      "max": 30
+    },
+    {
+      "text": "Players are periodically Cursed with Elemental Weakness"
+    },
+    {
+      "text": "Players are periodically Cursed with Enfeeble"
+    },
+    {
+      "text": "Players are periodically Cursed with Temporal Chains"
+    },
+    {
+      "text": "Players gain #% reduced Flask Charges",
+      "max": 35
+    },
+    {
+      "text": "Players have #% less Cooldown Recovery Rate",
+      "max": 30
+    },
+    {
+      "text": "Players have #% less Recovery Rate of Life and Energy Shield",
+      "max": 40
+    }
+  ],
+  "kinds": [
+    "Abyss Tablet",
+    "Breach Tablet",
+    "Delirium Tablet",
+    "Expedition Tablet",
+    "Irradiated Tablet",
+    "Overseer Tablet",
+    "Ritual Tablet",
+    "Temple Tablet"
+  ],
+  "implicits": [
+    "Adds Abysses to a Map",
+    "Adds an Otherworldy Breach to a Map",
+    "Adds a Mirror of Delirium to a Map",
+    "Adds a Kalguuran Expedition to a Map",
+    "Adds Irradiated to a Map",
+    "Empowers the Map Boss of a Map",
+    "Adds Ritual Altars to a Map",
+    "Adds Vaal Beacons to a Map"
+  ],
+  "tablets": [
+    {
+      "text": "#% increased Experience gain in Map",
+      "max": 18
+    },
+    {
+      "text": "#% increased Gold found in Map",
+      "max": 35
+    },
+    {
+      "text": "#% increased Pack Size in Map",
+      "max": 7
+    },
+    {
+      "text": "#% increased Rarity of Items found in Map",
+      "max": 12
+    },
+    {
+      "text": "Map contains # additional Azmeri Spirit",
+      "max": 1
+    },
+    {
+      "text": "Map contains # additional Rare Chests",
+      "max": 3
+    },
+    {
+      "text": "Map contains an additional Essence"
+    },
+    {
+      "text": "Map contains an additional Summoning Circle"
+    },
+    {
+      "text": "Map has #% increased Magic Monsters",
+      "max": 40
+    },
+    {
+      "text": "Map has #% increased Monster Rarity",
+      "max": 20
+    },
+    {
+      "text": "Map has #% increased number of Rare Monsters",
+      "max": 35
+    },
+    {
+      "text": "Map is inhabited by # additional Rogue Exile",
+      "max": 1
+    },
+    {
+      "text": "Monsters have #% increased Effectiveness",
+      "max": 15
+    },
+    {
+      "text": "#% increased Quantity of Waystones found in Map",
+      "max": 40
+    },
+    {
+      "text": "Map contains an additional Shrine"
+    },
+    {
+      "text": "Map contains an additional Strongbox"
+    },
+    {
+      "text": "Map has # additional random Modifier",
+      "max": 2
+    },
+    {
+      "text": "Map has #% increased chance to contain a Summoning Circle",
+      "max": 100
+    },
+    {
+      "text": "Map has #% increased chance to contain Azmeri Spirits",
+      "max": 100
+    },
+    {
+      "text": "Map has #% increased chance to contain Essences",
+      "max": 100
+    },
+    {
+      "text": "Map has #% increased chance to contain Rogue Exiles",
+      "max": 100
+    },
+    {
+      "text": "Map has #% increased chance to contain Shrines",
+      "max": 100
+    },
+    {
+      "text": "Map has #% increased chance to contain Strongboxes",
+      "max": 100
+    },
+    {
+      "text": "Unique Monsters have # additional Rare Modifier",
+      "max": 1
+    },
+    {
+      "text": "# additional Rare Monsters are spawned from Abysses in Map",
+      "max": 3,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "#% increased chance for Abyssal monsters in Map to have Abyssal Modifiers",
+      "max": 30,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "#% increased chance for Desecrated Currency from Abysses in Map",
+      "max": 30,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "Abyss Pits in Map are twice as likely to have Rewards",
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to 100%",
+      "max": 12,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "Abysses in Map have #% increased chance to lead to an Abyssal Depths",
+      "max": 20,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "Abysses in Map spawn #% increased Monsters",
+      "max": 30,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "Map contains an additional Abyss",
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "Map has #% chance to contain four additional Abysses",
+      "max": 40,
+      "kind": "Abyss Tablet"
+    },
+    {
+      "text": "#% increased Effectiveness of Rare Breach Monsters in Map",
+      "max": 20,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "#% increased Quantity of Hiveblood found in Map",
+      "max": 60,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "#% increased Quantity of Wombgifts found in Map",
+      "max": 60,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "Breaches in Map have #% increased Pack Size",
+      "max": 15,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "Unstable Breaches in Map have #% increased chance to contain Vruun, Marshal of Xesht",
+      "max": 50,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "Unstable Breaches in Map spawn # additional Rare Monsters when Stabilised",
+      "max": 2,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "Wombgifts have #% chance to drop one Level higher in Map",
+      "max": 30,
+      "kind": "Breach Tablet"
+    },
+    {
+      "text": "#% increased Stack size of Simulacrum Splinters found in Map",
+      "max": 30,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Encounters in Map are #% more likely to spawn Unique Bosses",
+      "max": 30,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Fog in Map applies #% increased Deliriousness to Players",
+      "max": 30,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Fog in Map dissipates #% slower",
+      "max": 30,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Fog in Map lasts # additional seconds before dissipating",
+      "max": 12,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Fog in Map spawns #% increased Fracturing Mirrors",
+      "max": 30,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Fog in Map spawns #% increased Mirror Shards",
+      "max": 26,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Delirium Monsters in Map have #% increased Pack Size",
+      "max": 30,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "Slaying Rare Monsters in Map pauses the Delirium Mirror Timer for # seconds",
+      "max": 5,
+      "kind": "Delirium Tablet"
+    },
+    {
+      "text": "#% increased Expedition Explosive Area of Effect in Map",
+      "max": 10,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "#% increased Expedition Monster Rarity in Map",
+      "max": 25,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "#% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map",
+      "max": 25,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Expeditions contain # Additional Bosses encased in ice in Map",
+      "max": 2,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Expeditions contain # Additional Verisium Sentries in Map",
+      "max": 2,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Expeditions contain # buried Strongboxes in Map",
+      "max": 2,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Expeditions contain # Vaal Relics in Map",
+      "max": 2,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Expeditions have +#% Surpassing chance to contain an additional Verisium Remnant",
+      "max": 40,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Expeditions have +#% Surpassing chance to Duplicate Runic Monsters in Map",
+      "max": 40,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Map contains #% increased number of Runic Monster Markers",
+      "max": 25,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Monsters from Verisium Remnants drop #% increased Verisium",
+      "max": 25,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "The first # unearthed Runic Monsters will be Rare Monsters in Map",
+      "max": 2,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "Verisium Remnants have +#% chance to add an additional Runic Modifier in Map",
+      "max": 35,
+      "kind": "Expedition Tablet"
+    },
+    {
+      "text": "#% increased Quantity of Items dropped by Map Bosses",
+      "max": 20,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "#% increased Quantity of Waystones dropped by Map Bosses",
+      "max": 30,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "#% increased Rarity of Items dropped by Map Bosses",
+      "max": 60,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "Map Bosses grant #% increased Experience",
+      "max": 80,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "Map contains # additional Azmeri Spirits",
+      "max": 2,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "Map contains # additional Essences",
+      "max": 2,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "Map contains # additional Shrines",
+      "max": 2,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "Map contains # additional Strongboxes",
+      "max": 2,
+      "kind": "Overseer Tablet"
+    },
+    {
+      "text": "Deferring Favours at Ritual Altars in Map costs #% reduced Tribute",
+      "max": 30,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Favours Deferred at Ritual Altars in Map reappear #% sooner",
+      "max": 40,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Favours Rerolled at Ritual Altars in Map have #% chance to cost no Tribute",
+      "max": 6,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Monsters Sacrificed at Ritual Altars in Map grant #% increased Tribute",
+      "max": 30,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Rerolling Favours at Ritual Altars in Map costs #% reduced Tribute",
+      "max": 30,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Revived Monsters from Ritual Altars in Map have #% increased chance to be Magic",
+      "max": 70,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Revived Monsters from Ritual Altars in Map have #% increased chance to be Rare",
+      "max": 40,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Ritual Altars in Map allow rerolling Favours # additional times",
+      "max": 3,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "Ritual Favours in Map have #% increased chance to be Omens",
+      "max": 70,
+      "kind": "Ritual Tablet"
+    },
+    {
+      "text": "# extra pack of Monsters around Vaal Beacons in Map",
+      "max": 1,
+      "kind": "Temple Tablet"
+    },
+    {
+      "text": "#% chance for an extra packs of Monsters around Vaal Beacons in Map",
+      "max": 60,
+      "kind": "Temple Tablet"
+    },
+    {
+      "text": "#% chance to add a Vaal Beacon Unique Monster to the Map",
+      "max": 25,
+      "kind": "Temple Tablet"
+    },
+    {
+      "text": "#% chance to gain an additional Crystal from Vaal Beacons in Map",
+      "max": 10,
+      "kind": "Temple Tablet"
+    },
+    {
+      "text": "#% increased chance Vaal Beacon Chests are Rare in Map",
+      "max": 60,
+      "kind": "Temple Tablet"
+    },
+    {
+      "text": "#% increased chance Vaal Beacons summon additional Monsters in Map",
+      "max": 50,
+      "kind": "Temple Tablet"
+    },
+    {
+      "text": "#% increased Pack Size for Monsters around Vaal Beacons in Map",
+      "max": 30,
+      "kind": "Temple Tablet"
+    }
+  ]
+}

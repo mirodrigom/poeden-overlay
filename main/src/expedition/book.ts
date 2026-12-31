@@ -96,10 +96,22 @@ function readTile(pixels: Pixels, x: number, y: number): Tile | null {
   const { mean, contrast } = measure(pixels, [x - half, x + half], y);
   const found = contrast > RUNE_CONTRAST ? findRune(pixels, x, y) : null;
   if (found) return found;
-  // The page between this tile and the next one
-  const page = measure(pixels, [x + 23, x + 31], y);
-  const isDarker = mean < page.mean * SCRIBBLE_LIGHT;
-  return isDarker ? { x, y, rune: null } : null;
+  return isScribble(pixels, x, y, mean) ? { x, y, rune: null } : null;
+}
+
+/** Darker than the page between this tile and the next one */
+function isScribble(pixels: Pixels, x: number, y: number, mean: number) {
+  return mean < measure(pixels, [x + 23, x + 31], y).mean * SCRIBBLE_LIGHT;
+}
+
+/** To discard most of the rows without looking for runes, which is slow */
+function canBeScribbles(pixels: Pixels, x: number, y: number) {
+  const half = TILE_SIZE / 2;
+  return [0, 1, 2].every((i) => {
+    const px = x + i * TILE_PITCH;
+    const { mean } = measure(pixels, [px - half, px + half], y);
+    return isScribble(pixels, px, y, mean);
+  });
 }
 
 function readRow(pixels: Pixels, x: number, y: number): Tile[] {
@@ -162,6 +174,7 @@ function findFirstTile(pixels: Pixels): Tile | null {
  */
 function findScribbles(pixels: Pixels): Tile | null {
   for (let y = FIRST_Y[0]; y < FIRST_Y[1]; y += 2) {
+    if (!canBeScribbles(pixels, PAGE_X, y)) continue;
     if (!isScribbleRow(readRow(pixels, PAGE_X, y))) continue;
     const hasNext = ROW_PITCHES.some((pitch) =>
       isScribbleRow(readRow(pixels, PAGE_X, y + pitch)),

@@ -44,13 +44,10 @@ export function createExactStatFilters(
 ): StatFilter[] {
   performance.mark("create-exact-filters-start");
   let searchInRange =
-    item.category !== ItemCategory.Map
+    item.category !== ItemCategory.Map && item.category !== ItemCategory.Tablet
       ? Math.min(2, opts.searchStatRange)
       : opts.searchStatRange;
-  if (
-    item.category === ItemCategory.Tablet ||
-    item.category === ItemCategory.Relic
-  ) {
+  if (item.category === ItemCategory.Relic) {
     searchInRange = 0;
   }
 
@@ -205,7 +202,9 @@ export function createExactStatFilters(
       tradeId: ["item.has_empty_modifier"],
       text: "# Empty Modifier",
       statRef: "# Empty Modifier",
-      disabled: false,
+      // The free place of a tablet adds little to its price, and asking for it
+      // leaves out most of the similar ones.
+      disabled: item.category === ItemCategory.Tablet,
       tag: FilterTag.Pseudo,
       sources: [],
       option: {
@@ -664,6 +663,21 @@ function filterAdjustmentForNegate(roll: NonNullable<StatFilter["roll"]>) {
   roll.max = typeof swap.min === "number" ? -1 * swap.min : undefined;
 }
 
+/**
+ * There are too many combinations to find another one with the same three, so
+ * only the largest is chosen. Not all of them have a Greater one.
+ */
+function applyAffinityRules(filters: StatFilter[]) {
+  const [largest] = ["Greater", "Moderate", "Lesser"].flatMap((size) =>
+    filters.filter(({ statRef }) => statRef === `Grants ${size} # Affinity`),
+  );
+  for (const filter of filters) {
+    if (/^Grants \w+ # Affinity$/.test(filter.statRef)) {
+      filter.disabled = filter !== largest;
+    }
+  }
+}
+
 export function finalFilterTweaks(ctx: FiltersCreationContext) {
   const { item } = ctx;
 
@@ -804,6 +818,10 @@ export function finalFilterTweaks(ctx: FiltersCreationContext) {
     if (countVisible <= 3) {
       enableAllFilters(ctx.filters);
     }
+  }
+
+  if (item.info.refName === "Pale Sovereign's Demand") {
+    applyAffinityRules(ctx.filters);
   }
 }
 

@@ -39,7 +39,9 @@ export class Pixels {
           }
         }
         const at = y * this.width + x;
-        this.rgb.set([r, g, b], at * 3);
+        this.rgb[at * 3] = r;
+        this.rgb[at * 3 + 1] = g;
+        this.rgb[at * 3 + 2] = b;
         this.light[at] = 0.3 * r + 0.59 * g + 0.11 * b;
       }
     }

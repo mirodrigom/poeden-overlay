@@ -1,3 +1,5 @@
+import type { MinPrice } from "../screen-prices/prices";
+import type { RumourStars } from "../rumours/rumours";
 import type { PanelTab } from "../panel/tabs";
 
 export interface Widget {
@@ -77,8 +79,12 @@ export type ServicesWidget = Widget;
 export type TempleWidget = Widget;
 
 export interface ExpeditionWidget extends Widget {
-  /** Reads the remnants on the screen */
+  /** Reads what can have a price on the screen */
   hotkey: string | null;
+  /** What costs less has no price over it. */
+  minPrices: { ritual: MinPrice; stash: MinPrice };
+  /** What the player thinks of the islands */
+  rumourStars: RumourStars;
 }
 
 export interface DelveGridWidget extends Widget {
