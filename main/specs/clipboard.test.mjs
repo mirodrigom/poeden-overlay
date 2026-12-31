@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const ITEM = "Item Class: Bows\nRarity: Rare";
@@ -9,7 +10,9 @@ const MINE = "what I had copied";
 const board = { text: "" };
 const { outputFiles } = await build({
   entryPoints: [
-    new URL("../src/shortcuts/HostClipboard.ts", import.meta.url).pathname,
+    fileURLToPath(
+      new URL("../src/shortcuts/HostClipboard.ts", import.meta.url),
+    ),
   ],
   bundle: true,
   write: false,
