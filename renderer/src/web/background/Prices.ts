@@ -256,6 +256,23 @@ export const usePoeninja = createGlobalState(() => {
     return PRICES_DB.value.get(priceKey(query.ns, query.name, query.variant));
   }
 
+  /** In divines. Some have several bases, so it is the cheapest one. */
+  function findUniquePrice(name: string): number | undefined {
+    const start = JSON.stringify(["UNIQUE", name]).slice(0, -1) + ",";
+    let lowest: number | undefined;
+    let lowestReforged: number | undefined;
+    for (const [key, { primaryValue }] of PRICES_DB.value) {
+      if (!key.startsWith(start)) continue;
+      // Players make these ones, and they can cost a lot more.
+      if (/^"Rune(forged|mastered) /.test(key.slice(start.length))) {
+        lowestReforged = Math.min(lowestReforged ?? Infinity, primaryValue);
+      } else {
+        lowest = Math.min(lowest ?? Infinity, primaryValue);
+      }
+    }
+    return lowest ?? lowestReforged;
+  }
+
   /**
    * Converts item value from divines to current core currency
    * @param value item value in divines
@@ -439,6 +456,7 @@ export const usePoeninja = createGlobalState(() => {
     xchgRate: readonly(xchgRate),
     xchgRateCurrency: readonly(selectedCoreCurrency),
     findPriceByQuery,
+    findUniquePrice,
     autoCurrency,
     queuePricesFetch,
     cachedCurrencyByQuery,

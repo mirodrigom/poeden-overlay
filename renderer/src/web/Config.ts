@@ -3,6 +3,7 @@ import isDeepEqual from "fast-deep-equal";
 import { Host } from "@/web/background/IPC";
 import { HostConfig, ShortcutAction } from "@ipc/types";
 import type * as widget from "./overlay/widgets";
+import { DEFAULT_MIN } from "./screen-prices/prices";
 import type { StashSearchWidget } from "./stash-search/widget";
 import type { ItemCheckWidget } from "./item-check/widget";
 import type { ItemSearchWidget } from "./item-search/widget";
@@ -704,6 +705,16 @@ function upgradeConfig(_config: Config): Config {
       ...defaultConfig().widgets.find((w) => w.wmType === wmType)!,
       wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
     });
+  }
+
+  for (const w of config.widgets) {
+    if (w.wmType !== "expedition") continue;
+    const expedition = w as widget.ExpeditionWidget;
+    expedition.minPrices ??= {
+      ritual: { ...DEFAULT_MIN },
+      stash: { ...DEFAULT_MIN },
+    };
+    expedition.rumourStars ??= {};
   }
 
   /* eslint-enable */

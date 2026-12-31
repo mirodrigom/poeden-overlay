@@ -31,6 +31,14 @@ const visionBuild = await esbuild.build({
   outfile: 'dist/vision.js'
 })
 
+const finderBuild = await esbuild.build({
+  entryPoints: ['src/expedition/finder-worker.ts'],
+  bundle: true,
+  minify: !isDev,
+  platform: 'node',
+  outfile: 'dist/finder.js'
+})
+
 const mainContext = await esbuild.context({
   entryPoints: ['src/main.ts'],
   bundle: true,
@@ -39,6 +47,7 @@ const mainContext = await esbuild.context({
   external: ['electron', 'uiohook-napi', 'electron-overlay-window'],
   outfile: 'dist/main.js',
   define: {
+    'process.env.RECOGNITION': (isDev) ? '"../data"' : '"./recognition"',
     'process.env.STATIC': (isDev) ? '"../build/icons"' : '"."',
     'process.env.VITE_DEV_SERVER_URL': (isDev) ? '"http://localhost:5173"' : 'null'
   },

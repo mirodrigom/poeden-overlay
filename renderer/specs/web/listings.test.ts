@@ -44,6 +44,19 @@ describe("limits of the trade site", () => {
     expect(limit.delay(1)).toBe(10_999);
   });
 
+  it("does not take what was made minutes ago as made now", () => {
+    const limit = new RequestLimit();
+    limit.use(0);
+    // After a restart: one now, and five more in the last 5 minutes
+    limit.update(200, limitHeaders("5:10:60,8:300:600", "1:10:0,6:300:0"), 0);
+    expect(limit.delay(100)).toBe(0);
+    limit.use(100);
+    expect(limit.delay(200)).toBe(0);
+    limit.use(200);
+    // They still count for the 5 minutes, from the latest that they could be.
+    expect(limit.delay(300)).toBe(301_000 - 11_000 - 300);
+  });
+
   it("stops for as long as the site says", () => {
     const limit = new RequestLimit();
     limit.update(429, new Headers({ "retry-after": "120" }), 0);

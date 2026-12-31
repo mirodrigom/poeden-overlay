@@ -5,7 +5,7 @@
     </p>
     <ol v-else>
       <li
-        v-for="({ recipe, price }, i) in shown"
+        v-for="({ recipe, price, isFromTrade }, i) in shown"
         :key="i"
         class="border-t border-gray-700 px-2 py-1 first:border-t-0"
       >
@@ -18,14 +18,17 @@
             <span v-if="estimateGem(recipe.reward)" class="text-gray-400"
               >~
             </span>
+            <span v-else-if="isFromTrade" class="text-gray-400"
+              >{{ t(":from") }}&nbsp;</span
+            >
             <currency-amount
               :amount="price.amount"
               :currency="price.currency"
             />
           </span>
-          <span v-else class="shrink-0 text-gray-500">{{
-            t(":no_price")
-          }}</span>
+          <span v-else class="shrink-0 text-right">
+            <missing-price :reward="recipe.reward" />
+          </span>
         </div>
         <div class="flex">
           <img
@@ -56,9 +59,12 @@
 <script setup lang="ts">
 import { computed, shallowRef } from "vue";
 import { ITEM_BY_REF } from "@/assets/data";
+import { useLeagues } from "@/web/background/Leagues";
 import { usePoeninja } from "@/web/background/Prices";
 import { useI18nNs } from "@/web/i18n";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
+import { gemPrice } from "./gem-prices";
+import MissingPrice from "./MissingPrice.vue";
 import {
   estimateGem,
   runeImage,
@@ -76,6 +82,7 @@ const props = defineProps<{
 
 const { t } = useI18nNs("expedition");
 const { divineRates } = usePoeninja();
+const leagues = useLeagues();
 
 const isExpanded = shallowRef(false);
 const shown = computed(() =>
@@ -84,6 +91,9 @@ const shown = computed(() =>
     .map(({ recipe, value }) => ({
       recipe,
       price: value === null ? null : toCurrency(value, divineRates.value),
+      isFromTrade: Boolean(
+        gemPrice(leagues.selectedId.value ?? "", recipe.reward),
+      ),
     })),
 );
 

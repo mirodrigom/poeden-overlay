@@ -168,7 +168,7 @@ import UiPopover from "@/web/ui/Popover.vue";
 import CheckedItem from "./CheckedItem.vue";
 import CompactPrice from "./CompactPrice.vue";
 import { createSearchKeeper } from "./trade/common";
-import { getDetailsId, isValuableBasetype } from "./trends/getDetailsId";
+import { getDetailsId, isPricedByStats } from "./trends/getDetailsId";
 import BackgroundInfo from "./BackgroundInfo.vue";
 import { MainProcess, Host } from "@/web/background/IPC";
 import { usePoeninja } from "../background/Prices";
@@ -498,7 +498,7 @@ export default defineComponent({
       if (isExpanded.value || isBrowserShown.value) return undefined;
       if (!item.value?.isOk()) return undefined;
       const parsed = item.value.value as ParsedItem;
-      if (isValuableBasetype(parsed)) return undefined;
+      if (isPricedByStats(parsed)) return undefined;
       const query = getDetailsId(parsed);
       return query && findPriceByQuery(query);
     });

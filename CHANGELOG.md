@@ -5,6 +5,19 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 ## Unreleased
 
 - **Clipboard**: after checking an item with `Ctrl + D`, what you had copied is always put back. Before, the text of the item stayed, unless you turned on an option.
+- **Price check**: `Ctrl + D` no longer searches in the trade site by itself. You choose the modifiers first, and putting the mouse over **Search** is enough to search.
+- **Listings**: after opening the overlay again, it no longer waits for the trade site when it does not have to.
+- **Ritual** (Path of Exile 2): `Ctrl + E` with the rewards open shows the ones that are worth something. You change the minimum on the overlay itself. The ones that you kept for later are grey, and some only differ in their colour: it says which ones each can be, with their prices.
+- **Value of the stash** (Path of Exile 2): `Ctrl + E` with a special tab open shows what each stack is worth and the total. The tabs that you read are added up until you close the overlay. It says when something covers part of the tab, and which numbers it could not read.
+- **Expedition**: the gems that only come from Expedition have no price in poe.ninja. Now you can see what they cost with one click, which makes one search in the trade site. The recipe of 3 Greater Exalted Orbs also has its price now.
+- **Island Rumours** (Path of Exile 2, in English): `Ctrl + E` with the Uncharted Waters panel open says which island each rumour is about, what it has and which one is best. You can change how good each one is.
+- **Reading the screen** (`Ctrl + E`): it says that it is working while it reads, and pressing the key again does not start over.
+- **Price of tablets** (Path of Exile 2): `Ctrl + D` over a magic or rare tablet searches for others with the same modifiers and uses when you put the mouse over **Search**. Before, it showed the price of the kind of tablet, without its modifiers.
+- **Tablets and waystones** (Path of Exile 2, in English): in **Search**, choose the modifiers that you want and the ones that you do not, and it writes the search for the stash. You can save it and give it a key. For tablets, it also says which modifiers the expensive ones have and what each one is worth, with one search in the trade site for each click, and it can choose the valuable ones for you.
+- **Pale Sovereign's Demand** (Path of Exile 2): the price check recognizes its 97 Affinities. It searches by the largest one that the jewel has, and you can add the others.
+- **Uniques with unrevealed modifiers** (Path of Exile 2), such as Heart of the Well: the price check no longer shows the price of the revealed ones, which can be much lower. **Search** finds others that are also unrevealed.
+- **Pictures of items** (Path of Exile 2): 352 items that had no picture now have one.
+- **Search tab**: the lists of stash searches are no longer beside it. They are in **Settings > Stash searches**, with their keys.
 
 ## 0.4.0 (2026-12-30)
 

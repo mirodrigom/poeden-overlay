@@ -37,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { dataLanguage } from "@/poe1/languages";
 import { ItemRarity, type ParsedItem } from "@/poe1/parser";
@@ -85,7 +85,7 @@ const presetTabs = computed(() =>
 
 watch(
   () => props.item,
-  async (item) => {
+  (item) => {
     const widget = AppConfig<PriceCheckWidget>("price-check")!;
     const { language, realm, preferredTradeSite } = AppConfig();
     presets.value = createPresets(item, {
@@ -104,9 +104,6 @@ watch(
           ? "chaos_divine"
           : widget.defaultCurrency,
     });
-    // One search for each item that the player checks
-    await nextTick();
-    await results.value?.search();
   },
   { immediate: true },
 );

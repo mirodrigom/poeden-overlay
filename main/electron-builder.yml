@@ -13,9 +13,11 @@ files:
   - "package.json"
   - from: "dist"
     to: "."
-    filter: ["main.js", "vision.js"]
+    filter: ["main.js", "vision.js", "finder.js"]
   - from: "../renderer/dist"
     to: "."
+  - from: "data"
+    to: "recognition"
 extraMetadata:
   main: "main.js"
 # Without the version, so releases/latest/download/<file> always works.

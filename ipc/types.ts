@@ -222,13 +222,58 @@ export interface EssencesOnScreen {
   box: { x: number; y: number; height: number };
 }
 
+interface ItemOnScreen {
+  /** `null` if it was not recognized */
+  name: string | null;
+  box: RemnantOnScreen["box"];
+}
+
+/** The rewards of a Ritual */
+export interface RitualOnScreen {
+  /** `count` is `null` if it could not be read. */
+  items: Array<
+    ItemOnScreen & {
+      count: number | null;
+      isUnique: boolean;
+      /** Without a name, the ones that it can be */
+      options?: string[];
+    }
+  >;
+  /** There are pieces of items that something may cover. */
+  isPartlyHidden: boolean;
+  /** All of the grid */
+  box: RemnantOnScreen["box"];
+}
+
+/** A special tab of the stash */
+export interface StashOnScreen {
+  tab: string;
+  /** `count` is `null` if it could not be read. */
+  items: Array<ItemOnScreen & { count: number | null }>;
+  /** Something covers part of the tab, so there can be more items. */
+  isPartlyHidden: boolean;
+}
+
+/** The panel of the atlas with what is said about the islands of an area */
+export interface RumoursOnScreen {
+  /** `text` is `null` if it was not recognized. `y` is the centre of the line. */
+  lines: Array<{ text: string | null; y: number }>;
+  /** All of the panel */
+  box: RemnantOnScreen["box"];
+}
+
 export type ExpeditionReadResult =
   | {
       status: "ok";
       remnants: RemnantOnScreen[];
       book: BookRecipe[];
       essences?: EssencesOnScreen;
+      ritual?: RitualOnScreen;
+      stash?: StashOnScreen;
+      rumours?: RumoursOnScreen;
     }
+  /** Not a result yet. `box` is what it is reading, when it has found it. */
+  | { status: "reading"; box?: RemnantOnScreen["box"] }
   | { status: "unavailable" | "capture-failed" | "not-found" };
 
 type IpcHostConfig = Event<"CLIENT->MAIN::update-host-config", HostConfig>;

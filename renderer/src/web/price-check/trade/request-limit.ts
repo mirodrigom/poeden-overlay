@@ -34,26 +34,38 @@ export class RequestLimit {
     if (status === 429) this.block(now, retryAfter || 60);
 
     const names = headers.get("x-rate-limit-rules")?.split(",") ?? [];
-    const read = (suffix: string) =>
-      names.flatMap((name) =>
-        (headers.get(`x-rate-limit-${name.trim()}${suffix}`) ?? "")
-          .split(",")
-          .filter(Boolean)
-          .map((rule) => rule.split(":").map(Number)),
-      );
-    const rules = read("");
-    if (!rules.length) return;
-    this.rules = rules.map(([max, seconds]) => ({
-      max,
-      windowMs: seconds * 1000 + MARGIN_MS,
-    }));
-    // The site also counts what was done on its page, or before a restart.
-    read("-state").forEach(([count, , blockedFor], i) => {
-      const { windowMs } = this.rules[i];
-      const known = this.sent.filter((at) => at > now - windowMs).length;
-      for (let k = known; k < count; k++) this.sent.push(now);
-      if (blockedFor > 0) this.block(now, blockedFor);
+    const read = (name: string, suffix = "") =>
+      (headers.get(`x-rate-limit-${name.trim()}${suffix}`) ?? "")
+        .split(",")
+        .filter(Boolean)
+        .map((rule) => rule.split(":").map(Number));
+    const groups = names.map((name) => {
+      const states = read(name, "-state");
+      return read(name)
+        .map(([max, seconds], i) => ({
+          max,
+          windowMs: seconds * 1000 + MARGIN_MS,
+          count: states[i]?.[0] ?? 0,
+          blockedFor: states[i]?.[2] ?? 0,
+        }))
+        .sort((a, b) => a.windowMs - b.windowMs);
     });
+    if (!groups.flat().length) return;
+    this.rules = groups.flat().map(({ max, windowMs }) => ({ max, windowMs }));
+
+    // The site also counts what was done on its page, or before a restart.
+    for (const group of groups) {
+      // What a shorter time does not count was made before it. The latest that
+      // it can be is just before.
+      let latest = now;
+      for (const { windowMs, count, blockedFor } of group) {
+        const known = this.sent.filter((at) => at > now - windowMs).length;
+        for (let k = known; k < count; k++) this.sent.push(latest);
+        this.sent.sort((a, b) => a - b);
+        latest = now - windowMs;
+        if (blockedFor > 0) this.block(now, blockedFor);
+      }
+    }
   }
 
   private block(now: number, seconds: number) {

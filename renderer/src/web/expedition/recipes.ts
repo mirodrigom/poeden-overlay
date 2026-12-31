@@ -301,7 +301,7 @@ const ROWS: Row[] = [
   ["Medved's Saga", 1, "Rage Vision Bloodletting Moon Time Wisdom"],
   ["Greater Regal Orb", 3, "Oath Cyclonic Momentum Moon Opulent Bloodletting"],
   ["Greater Chaos Orb", 3, "Oath Ward Rage Gasp Opulent Time"],
-  ["Greater Exalted Orb (Level 20)", 3, "Oath Arcane Bond Electrocuting Opulent Prismatic"],
+  ["Greater Exalted Orb", 3, "Oath Arcane Bond Electrocuting Opulent Prismatic"],
   ["Skyfall (Level 20)", 1, "Tempest Celestial Protective Ward Wisdom Oath"],
   ["Triskelion Cascade (Level 20)", 1, "Arcane Celestial Stone Ward Wisdom Bond"],
   ["Runic Reprieve (Level 20)", 1, "Bloodletting Prismatic Rebirth Ward Wisdom Soul"],

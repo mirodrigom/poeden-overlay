@@ -9,6 +9,9 @@ export const CURRENCIES = {
 
 export type CommonCurrency = keyof typeof CURRENCIES;
 
+export const isCommonCurrency = (tag: string): tag is CommonCurrency =>
+  Object.hasOwn(CURRENCIES, tag);
+
 /** The same orbs are drawn differently in each game. */
 export function currencyIcon(currency: CommonCurrency): string {
   return AppConfig().game === "poe1"

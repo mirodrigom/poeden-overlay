@@ -35,6 +35,16 @@ export function isValuableBasetype(item: ParsedItem): boolean {
   );
 }
 
+/** The price of its kind says little: what it is worth depends on its stats. */
+export function isPricedByStats(item: ParsedItem): boolean {
+  return (
+    isValuableBasetype(item) ||
+    (item.category === ItemCategory.Tablet &&
+      (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&
+      !item.isUnidentified)
+  );
+}
+
 export function getDetailsId(item: ParsedItem) {
   if (item.category && GEM.has(item.category)) {
     return forSkillGem(item);
@@ -133,6 +143,8 @@ function forBasetype(item: ParsedItem) {
 
 function forUniqueItem(item: ParsedItem) {
   if (!item.info.unique) return;
+  // The listed price is that of the revealed ones, which can be 20 times less.
+  if (item.isVeiled) return;
 
   return {
     ns: item.info.namespace,
