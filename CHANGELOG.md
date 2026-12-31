@@ -4,6 +4,8 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+## 0.5.0 (2026-12-31)
+
 - **Clipboard**: after checking an item with `Ctrl + D`, what you had copied is always put back. Before, the text of the item stayed, unless you turned on an option.
 - **Price check**: `Ctrl + D` no longer searches in the trade site by itself. You choose the modifiers first, and putting the mouse over **Search** is enough to search.
 - **Listings**: after opening the overlay again, it no longer waits for the trade site when it does not have to.
