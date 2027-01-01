@@ -10,7 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { uIOhook, UiohookKey } from 'uiohook-napi'
-import { UNIQUE_ITEM } from './demo/data.mjs'
+import { DEMO_KEY, UNIQUE_ITEM } from './demo/data.mjs'
 import { startDemo } from './demo/server.mjs'
 import { connect, until } from './check-tools.mjs'
 
@@ -83,6 +83,8 @@ const TCC = '/Library/Application Support/com.apple.TCC/TCC.db'
 function givePermission() {
   const sql = `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAccessibility', 'com.poeden.overlay', 0, 2, 4, 1, 'UNUSED', 0);`
   execFileSync('sudo', ['sqlite3', TCC, sql])
+  // It keeps the answers that it already gave.
+  execFileSync('sudo', ['killall', 'tccd'])
 }
 const isOpen = async () => (await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json()).catch(() => [])).some((t) => t.url.endsWith('/index.html'))
 
@@ -131,6 +133,12 @@ try {
   }
   page = await connect(PORT)
   await check('draws its page', async () => await until('page', async () => await page('Boolean(document.querySelector("#overlay-window"))')))
+  await check('saves the API key', async () => {
+    const { data } = await page(`fetch('/poeden/key', { method: 'PUT', body: '${DEMO_KEY}' }).then((r) => r.json())`)
+    if (!data?.connected) throw new Error(JSON.stringify(data))
+  })
+  await page('location.reload()')
+  await sleep(3000)
   gameToFront()
 
   const covers = ({ width, height }) => async () => {
@@ -220,6 +228,7 @@ try {
   })
   if (full) {
     await check('covers the game in fullscreen', covers(full))
+    console.log(`# overlay ${await page('[document.visibilityState, innerWidth, innerHeight, screenX, screenY].join(" ")')}`)
     await check('Ctrl + D works in fullscreen', () => checkPrice('fullscreen-price'))
     await closePrice().catch(() => {})
     await check('Shift + Space works in fullscreen', async () => {

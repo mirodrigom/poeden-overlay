@@ -14,10 +14,22 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, macos-15-intel]
+        code: [pull-request]
+        include:
+        # To tell what the change breaks from what was already so
+        - os: macos-15
+          code: main
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+    - name: Use the code of main
+      if: matrix.code == 'main'
+      run: |
+        git checkout -q origin/main -- main/src renderer/src
+        rm -f main/src/mac-permission.ts
     - uses: actions/setup-node@v6
       with:
         node-version: 24
@@ -46,6 +58,6 @@ jobs:
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:
-        name: mac-pictures-${{ matrix.os }}
+        name: mac-pictures-${{ matrix.os }}-${{ matrix.code }}
         path: ./main/check-pictures
         retention-days: 14
