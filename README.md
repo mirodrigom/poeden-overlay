@@ -15,6 +15,8 @@
 [![Build](https://github.com/mirodrigom/poeden-overlay/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/mirodrigom/poeden-overlay/actions/workflows/main.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
+**Is it safe?** The code is open and GitHub builds every file from it. The [notes of each release](https://github.com/mirodrigom/poeden-overlay/releases/latest) link to the VirusTotal reports of its files.
+
 **Something fails?** [Report it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=bug.yml) · **An idea?** [Suggest it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=idea.yml)
 
 [What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Troubleshooting](#troubleshooting) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
