@@ -1,0 +1,56 @@
+name: VirusTotal
+
+# Sends the files of a release to VirusTotal and adds the links to its notes.
+# main.yml calls it after each release. By hand, it also works for an older tag.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      VT_API_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of the release, such as v0.5.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - name: Scan the files of the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ inputs.tag }}
+        VT_API_KEY: ${{ secrets.VT_API_KEY }}
+      run: |
+        set -euo pipefail
+        if [ -z "$VT_API_KEY" ]; then
+          echo "::warning::There is no VT_API_KEY secret: the files were not scanned"
+          exit 0
+        fi
+        vt() { curl -sS --fail-with-body --retry 4 --retry-delay 20 -H "x-apikey: $VT_API_KEY" "$@"; }
+        gh release download "$TAG" --dir files --pattern '*.exe' --pattern '*.AppImage'
+        {
+          printf '\n## VirusTotal\n\nReports of the files of this version:\n\n'
+          for file in files/*; do
+            # Files over 32 MB need their own upload address
+            url="$(vt https://www.virustotal.com/api/v3/files/upload_url | jq -er .data)"
+            vt -F "file=@$file" "$url" | jq -er .data.id >&2
+            hash="$(sha256sum "$file" | cut -d ' ' -f 1)"
+            printf -- '- [`%s`](https://www.virustotal.com/gui/file/%s)\n' "$(basename "$file")" "$hash"
+          done
+        } > report.md
+        # Without the section of an earlier run
+        gh release view "$TAG" --json body --jq .body | tr -d '\r' | sed '/^## VirusTotal$/,$d' > notes.md
+        cat report.md >> notes.md
+        gh release edit "$TAG" --notes-file notes.md

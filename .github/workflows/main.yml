@@ -140,3 +140,13 @@ jobs:
         sha256sum * > SHA256SUMS.txt
         gh release create "$GITHUB_REF_NAME" --verify-tag \
           --title "PoEden Overlay ${GITHUB_REF_NAME#v}" --notes-file ../notes.md *
+
+  virustotal:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/virustotal.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
