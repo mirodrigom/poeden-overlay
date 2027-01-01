@@ -85,6 +85,8 @@ function givePermission() {
   execFileSync('sudo', ['sqlite3', TCC, sql])
   // It keeps the answers that it already gave.
   execFileSync('sudo', ['killall', 'tccd'])
+  // System Settings tells the apps that wait for it.
+  execFileSync('osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("Foundation"); $.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObject("com.apple.accessibility.api", $())'])
 }
 const isOpen = async () => (await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json()).catch(() => [])).some((t) => t.url.endsWith('/index.html'))
 
@@ -100,6 +102,9 @@ async function checkPrice(name) {
 }
 async function closePrice() {
   if (!(await page(`Boolean(${PRICE})`))) return
+  // While a price is on the screen, the key of the overlay is for that window.
+  if (!(await page('document.hasFocus()'))) await press('Shift', 'Space')
+  await until('price with the focus', async () => await page('document.hasFocus()'), 8)
   await page(`${PRICE}.querySelector('button').click()`)
   await until('price closed', async () => !(await page(`Boolean(${PRICE})`)), 8)
 }
@@ -126,6 +131,7 @@ try {
       await until('the overlay', isOpen, 30)
     })
     if (!(await isOpen())) {
+      givePermission()
       try { execFileSync('pkill', ['-f', 'PoEden Overlay']) } catch {}
       await sleep(3000)
       openApp()
@@ -236,6 +242,7 @@ try {
       await until('panel', isPanelOpen, 10)
       await sleep(700)
       photograph('fullscreen-panel')
+      return await page('[innerWidth, innerHeight, screenX, screenY].join(" ")')
     })
   }
   await check('closes', async () => {
