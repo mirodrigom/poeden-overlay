@@ -4,6 +4,8 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+## 0.5.1 (2027-01-01)
+
 - **Newer prices**: the overlay asks for prices every 10 minutes while you use it, instead of 31, and the card says how old each one is. The Currency Exchange of the game can still be different, as its ratio changes all the time.
 - **Temple Planner** (Path of Exile 2): the link to see it on PoEden opens the temple that you have in the overlay, with its cards and medallions. Before, it opened the last one saved in your browser.
 - **Modifiers that were not recognized** (Path of Exile 2): the price check knows the modifiers that the game added or changed in its last patches, such as the one of Cradle of Blood that says "Cannot be used more than once per second", and the corruptions of Headhunter. It also reads the ones that keep their sign, such as "Grenade Skills have +1 Cooldown Use".
