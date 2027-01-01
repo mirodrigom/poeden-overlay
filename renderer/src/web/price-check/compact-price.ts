@@ -24,3 +24,13 @@ export function inCurrencies(
   // "0 divine" says nothing.
   return divines >= 0.1 ? [other, divine] : [other];
 }
+
+/** In whole minutes, at least one. Undefined if it is not known. */
+export function priceAge(
+  fetchedAt: string | null | undefined,
+  now = Date.now(),
+): number | undefined {
+  const at = Date.parse(fetchedAt ?? "");
+  if (Number.isNaN(at)) return undefined;
+  return Math.max(1, Math.floor((now - at) / 60_000));
+}

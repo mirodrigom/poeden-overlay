@@ -47,11 +47,14 @@
         <p class="text-gray-500">{{ t(":how_to_get") }}</p>
         <p v-for="line in howToGet" :key="line">{{ line }}</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex items-center gap-2">
         <button class="btn py-2" @click="emit('expand')">
           {{ t(":details") }}
         </button>
         <a :href="price.url" target="_blank" class="btn py-2">poe.ninja</a>
+        <span v-if="age" class="ml-auto text-xs text-gray-500">{{
+          t(":updated", [age])
+        }}</span>
       </div>
     </div>
   </div>
@@ -64,7 +67,7 @@ import { useI18nNs } from "@/web/i18n";
 import { usePoeninja } from "@/web/background/Prices";
 import UiItemImg from "../ui/UiItemImg.vue";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
-import { inCurrencies } from "./compact-price";
+import { inCurrencies, priceAge } from "./compact-price";
 import { findHowToGet } from "./item-details";
 
 const props = defineProps<{
@@ -74,7 +77,12 @@ const props = defineProps<{
     rarity?: string;
     stackSize?: { value: number };
   };
-  price: { primaryValue: number; change7d: number; url: string };
+  price: {
+    primaryValue: number;
+    change7d: number;
+    url: string;
+    fetchedAt?: string | null;
+  };
 }>();
 const emit = defineEmits<{ (e: "close" | "expand"): void }>();
 
@@ -98,6 +106,7 @@ const stack = computed(() => {
   );
   return { count, price };
 });
+const age = computed(() => priceAge(props.price.fetchedAt));
 const change = computed(() => Math.round(props.price.change7d));
 const nameColor = computed(() =>
   props.item.rarity === "Unique" ? "text-unique" : "text-gold-300",

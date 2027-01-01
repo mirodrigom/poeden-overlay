@@ -51,6 +51,8 @@ export interface PoedenPrice {
   divineValue: number | null;
   change7d: number;
   detailsId: string;
+  /** When PoEden got it from poe.ninja */
+  fetchedAt?: string | null;
 }
 
 interface PriceEntry {
@@ -61,9 +63,10 @@ interface PriceEntry {
   change7d: number;
   detailsId: string;
   url: string;
+  fetchedAt?: string | null;
 }
 const RETRY_INTERVAL_MS = 4 * 60 * 1000;
-const UPDATE_INTERVAL_MS = 31 * 60 * 1000;
+const UPDATE_INTERVAL_MS = 10 * 60 * 1000;
 const INTEREST_SPAN_MS = 20 * 60 * 1000;
 // PoEden allows 60 requests a minute, and a full load takes one per category.
 const PARALLEL_REQUESTS = 4;
@@ -485,12 +488,18 @@ async function loadAllPrices(game: Game, league: string, signal: AbortSignal) {
   async function worker() {
     for (let next = queue.shift(); next; next = queue.shift()) {
       try {
-        const { prices } = await poeden<{ prices: PoedenPrice[] }>(
+        const { prices, fetchedAt } = await poeden<{
+          prices: PoedenPrice[];
+          fetchedAt?: string | null;
+        }>(
           "prices",
           { realm: game, league, category: next.key, limit: 1000 },
           { signal },
         );
-        out.set(next.key, prices);
+        out.set(
+          next.key,
+          prices.map((price) => ({ ...price, fetchedAt })),
+        );
       } catch (e) {
         failure = e;
         // The rest would fail the same way. Anything else is one category.
@@ -559,6 +568,7 @@ export function indexPrices(
         name: row.name,
         primaryValue: row.divineValue!,
         change7d: row.change7d,
+        fetchedAt: row.fetchedAt,
         detailsId: row.detailsId,
         url: `https://poe.ninja/poe2/economy/${leagueUrl}/${url}/${row.detailsId}`,
       });

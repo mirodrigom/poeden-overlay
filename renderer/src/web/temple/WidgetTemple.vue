@@ -14,6 +14,7 @@
         :href="PLANNER_URL"
         target="_blank"
         class="ml-auto text-xs text-gray-400 hover:text-gray-100"
+        @click="openOnSite"
         >{{ t(":see_on_site") }} <i class="fas fa-external-link-alt"></i
       ></a>
     </div>
@@ -91,7 +92,9 @@ import {
   PLANNER_URL,
   PLANNER_ZOOM,
   isLoadFailure,
+  SHARE_PATH_SCRIPT,
   replaceTempleScript,
+  siteUrl,
 } from "./planner";
 
 /** The part of Electron's `<webview>` used here. */
@@ -144,6 +147,15 @@ function handleNavigate(e: Event & { httpResponseCode: number }) {
 
 function retry() {
   state.value = "loading";
+}
+
+/** The browser has its own saved temple, so the link carries this one. */
+async function openOnSite(e: MouseEvent) {
+  const el = view.value;
+  if (!el || state.value !== "ready") return;
+  e.preventDefault();
+  const path = await el.executeJavaScript(SHARE_PATH_SCRIPT).catch(() => null);
+  window.open(siteUrl(path), "_blank");
 }
 
 const isReading = shallowRef(false);
