@@ -236,4 +236,38 @@ Allocates Core of the Guardian — Unscalable Value
     expect(parsedItem.unknownModifiers.length).toBe(0);
     expect(parsedItem.newMods[0].info.type).toBe(ModifierType.Enchant);
   });
+
+  it.each([
+    ["on the last line", ""],
+    ["on each line", " — Unscalable Value"],
+  ])("Should parse a fixed modifier of two lines, marked %s", (_, first) => {
+    const section = `{ Unique Modifier }
+Requires no charge to use${first}
+Cannot be used more than once per second — Unscalable Value
+`;
+
+    const res = __testExports.parseModifiers(section.split("\n"), parsedItem);
+    expect(res).toBe("SECTION_PARSED");
+    expect(parsedItem.unknownModifiers).toEqual([]);
+    expect(parsedItem.newMods[0].stats.map((s) => s.stat.ref)).toEqual([
+      "Requires no charge to use\nCannot be used more than once per second",
+    ]);
+  });
+
+  it.each([
+    ["Grenade Skills have +1 Cooldown Use", 1],
+    ["Grenade Skills have +2(1-2) Cooldown Uses", 2],
+    ["-1.5(-2--1) seconds to base Energy Shield Recharge delay", 1.5],
+  ])("Should parse a modifier that keeps its sign: %s", (line, value) => {
+    const section = `{ ${line.startsWith("Grenade") ? "Implicit" : "Unique"} Modifier }
+${line}
+`;
+
+    const res = __testExports.parseModifiers(section.split("\n"), parsedItem);
+    expect(res).toBe("SECTION_PARSED");
+    expect(parsedItem.unknownModifiers).toEqual([]);
+    const { roll } = parsedItem.newMods[0].stats[0];
+    expect(roll!.value).toBe(value);
+    expect(roll!.legacy).toBeUndefined();
+  });
 });
