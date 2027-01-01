@@ -56,12 +56,16 @@ export function* linesToStatStrings(
     }
 
     for (let end = start; end < lines.length; end += 1) {
-      let str = lines.slice(start, end + 1).join("\n");
-
-      const unscalable = str.endsWith(_$.UNSCALABLE_VALUE);
-      if (unscalable) {
-        str = str.slice(0, -_$.UNSCALABLE_VALUE.length);
-      }
+      const part = lines.slice(start, end + 1);
+      const unscalable = part[part.length - 1].endsWith(_$.UNSCALABLE_VALUE);
+      // a modifier of several lines can have the mark on each of them
+      const str = part
+        .map((line) =>
+          line.endsWith(_$.UNSCALABLE_VALUE)
+            ? line.slice(0, -_$.UNSCALABLE_VALUE.length)
+            : line,
+        )
+        .join("\n");
 
       const isParsed: boolean = yield { string: str, unscalable };
       if (isParsed) {
@@ -154,14 +158,36 @@ function* _statPlaceholderGenerator(stat: string) {
         return replacements.includes(idx) ? matches[idx].rollStr : "#";
       });
 
-      yield {
-        stat: replaced,
-        values: matches.filter(
-          (_, idx) => !replacements.includes(idx),
-        ) as Array<
-          Pick<(typeof matches)[number], "roll" | "bounds" | "decimal">
-        >,
-      };
+      const values = matches.filter((_, idx) => !replacements.includes(idx));
+
+      yield { stat: replaced, values };
+
+      // some translations keep the sign: "Grenade Skills have +# Cooldown Use",
+      // "-# seconds to base Energy Shield Recharge delay". There, # has no sign.
+      idx = -1;
+      const withSign = withPlaceholders.replace(/#/gm, () => {
+        idx += 1;
+        const { rollStr } = matches[idx];
+        if (replacements.includes(idx)) return rollStr;
+        return /^[+-]/.test(rollStr) ? `${rollStr[0]}#` : "#";
+      });
+      if (withSign !== replaced) {
+        yield {
+          stat: withSign,
+          values: values.map((value) =>
+            value.rollStr.startsWith("-")
+              ? {
+                  ...value,
+                  roll: -value.roll,
+                  bounds: value.bounds && {
+                    min: -value.bounds.max,
+                    max: -value.bounds.min,
+                  },
+                }
+              : value,
+          ),
+        };
+      }
     }
   }
 
