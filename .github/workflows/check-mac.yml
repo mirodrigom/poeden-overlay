@@ -1,0 +1,51 @@
+name: Check on Mac
+
+# Only for the branch of this test. It builds the app and runs it over a fake game.
+on:
+  push:
+    branches: ['test/mac-e2e']
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+    - name: Build
+      run: |
+        (cd renderer && npm ci && npm run build) &
+        R=$!
+        (cd main && npm ci && npm run build) &
+        M=$!
+        wait $R && wait $M
+    - name: Package
+      run: npm run package "--" --mac dmg --universal --publish never
+      working-directory: ./main
+      env:
+        CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    - name: Check over a fake game
+      timeout-minutes: 8
+      working-directory: ./main
+      run: |
+        sw_vers; csrutil status || true
+        ls dist dist/mac-universal
+        codesign --verify --deep "dist/mac-universal/PoEden Overlay.app" && echo "signature ok" || echo "# signature not valid"
+        swiftc build/demo/fake-game.swift -o /tmp/fake-game
+        swiftc build/demo/mouse.swift -o /tmp/mouse
+        node build/check-mac.mjs "dist/mac-universal/PoEden Overlay.app" /tmp/fake-game /tmp/mouse check-pictures
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: mac-pictures-${{ matrix.os }}
+        path: ./main/check-pictures
+        retention-days: 14
