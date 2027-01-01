@@ -39,6 +39,20 @@ export function replaceTempleScript(temple: object): string {
   })()`;
 }
 
+/** Code for the page of the planner: the link of the temple that it shows. */
+export const SHARE_PATH_SCRIPT = `document.querySelector("[data-share-path]")?.dataset.sharePath`;
+
+/** The planner itself when the page gives no link, or one to another place. */
+export function siteUrl(sharePath: unknown): string {
+  if (typeof sharePath !== "string") return PLANNER_URL;
+  try {
+    const url = new URL(sharePath, PLANNER_URL);
+    return url.origin + url.pathname === PLANNER_URL ? url.href : PLANNER_URL;
+  } catch {
+    return PLANNER_URL;
+  }
+}
+
 const ERR_ABORTED = -3;
 
 /** A redirect or a second load aborts the first one, which is not a failure. */

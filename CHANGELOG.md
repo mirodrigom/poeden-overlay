@@ -4,6 +4,9 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+- **Newer prices**: the overlay asks for prices every 10 minutes while you use it, instead of 31, and the card says how old each one is. The Currency Exchange of the game can still be different, as its ratio changes all the time.
+- **Temple Planner** (Path of Exile 2): the link to see it on PoEden opens the temple that you have in the overlay, with its cards and medallions. Before, it opened the last one saved in your browser.
+
 ## 0.5.0 (2026-12-31)
 
 - **Clipboard**: after checking an item with `Ctrl + D`, what you had copied is always put back. Before, the text of the item stayed, unless you turned on an option.

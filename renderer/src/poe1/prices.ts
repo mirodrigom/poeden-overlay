@@ -15,6 +15,7 @@ export interface Poe1Price {
   primaryValue: number;
   change7d: number;
   url: string;
+  fetchedAt?: string | null;
 }
 
 interface Category {
@@ -164,7 +165,7 @@ function gemVariants(item: ParsedItem): string[] {
   return isShort ? [full, plain] : [full];
 }
 
-const CACHE_MS = 30 * 60_000;
+const CACHE_MS = 10 * 60_000;
 const cache = new Map<string, { rows: Poe1Row[]; at: number }>();
 
 /**
@@ -175,15 +176,19 @@ async function loadRows(league: string, key: string, name: string) {
   const id = JSON.stringify([league, key, name]);
   const saved = cache.get(id);
   if (saved && Date.now() - saved.at < CACHE_MS) return saved.rows;
-  const { prices } = await poeden<{ prices: Poe1Row[] }>("prices", {
+  const { prices, fetchedAt } = await poeden<{
+    prices: Poe1Row[];
+    fetchedAt?: string | null;
+  }>("prices", {
     realm: "poe1",
     league,
     category: key,
     q: name,
     limit: 1000,
   });
-  cache.set(id, { rows: prices, at: Date.now() });
-  return prices;
+  const rows = prices.map((price) => ({ ...price, fetchedAt }));
+  cache.set(id, { rows, at: Date.now() });
+  return rows;
 }
 
 /** `chaosRate`: chaos orbs in one divine, for rows that round their divines */
@@ -200,6 +205,7 @@ export async function findPrice(
     return {
       primaryValue: divines,
       change7d: row.change7d,
+      fetchedAt: row.fetchedAt,
       url: `https://poe.ninja/poe1/economy/${leagueToUrl(league)}/${url}/${row.detailsId}`,
     };
   }
