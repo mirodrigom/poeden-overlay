@@ -32,9 +32,12 @@ export class AppTray {
 
     this.tray = new Tray(trayImage);
     this.tray.setToolTip(`PoEden Overlay v${app.getVersion()}`);
-    this.tray.on("click", () => {
-      this.panel.open();
-    });
+    // On Mac, a click already opens the menu.
+    if (process.platform !== "darwin") {
+      this.tray.on("click", () => {
+        this.panel.open();
+      });
+    }
     this.rebuildMenu();
 
     server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {

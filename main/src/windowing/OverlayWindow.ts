@@ -66,6 +66,11 @@ export class OverlayWindow {
 
     if (process.argv.includes("--no-overlay")) return;
 
+    if (process.platform === "darwin") {
+      OverlayController.events.on("attach", this.followMacFullscreen);
+      OverlayController.events.on("moveresize", this.followMacFullscreen);
+    }
+
     this.server.onEventAnyClient("OVERLAY->MAIN::render-state", (e) => {
       this.shouldShowOverlay = e.shouldShow;
       this.syncWindowVisibility();
@@ -91,6 +96,9 @@ export class OverlayWindow {
         allowRunningInsecureContent: false,
         webviewTag: true,
         spellcheck: false,
+        // On Mac, a page that was hidden with its window can stay so when the
+        // window is back: nothing is drawn.
+        backgroundThrottling: process.platform !== "darwin",
       },
     });
 
@@ -509,6 +517,27 @@ export class OverlayWindow {
       });
     }
     this.syncWindowVisibility();
+  };
+
+  /**
+   * Over a game in fullscreen, macOS only shows windows that are in all the
+   * spaces. The library does it when the game starts at the top of the display,
+   * but on a Mac with a notch it starts below it.
+   */
+  private followMacFullscreen = () => {
+    if (!this.window) return;
+    const game = this.poeWindow.bounds;
+    const { bounds, workArea } = screen.getDisplayMatching(game);
+    const isFullscreen =
+      game.width === bounds.width &&
+      game.y <= workArea.y &&
+      game.y + game.height === bounds.y + bounds.height;
+    // Not each time: it also hides or shows the icon in the Dock.
+    if (this.window.isVisibleOnAllWorkspaces() !== isFullscreen) {
+      this.window.setVisibleOnAllWorkspaces(isFullscreen, {
+        visibleOnFullScreen: true,
+      });
+    }
   };
 
   private handlePoeWindowActiveChange = (isActive: boolean) => {

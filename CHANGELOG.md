@@ -20,6 +20,7 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 - **Links**: a new tab with good pages of the community for the game that you play: poe.ninja, Craft of Exile, Maxroll, FilterBlade, PoEDB, the wiki and others. They open in your browser.
 - **Wealth** (Path of Exile 2): each tab of the stash that you read with `Ctrl + E` is saved on your computer, and the new **Wealth** tab shows how what you have changes.
 - **7-day change**: the lists of the stash and Ritual show how the price of each thing changed this week.
+- **Value of the stash** (Path of Exile 2): it reads how many there are of the things with a bright picture, such as Perfect Essences. Before, many had “× ?”, and some counted as one.
 - **Vendors** (Path of Exile 2, in English): in **Search**, choose what you want, such as movement speed, life or resistances, and it writes the search for the vendor.
 - **Items that were missing** (Path of Exile 2): 37 items that the game added in its last patches, such as Bat Idol, and the uniques with a Runeforged or Runemastered base. Before, those uniques were searched with their normal base. Bases and modifiers have names in more languages.
 - **Overseer Tablets** (Path of Exile 2): the price check searches for additional Strongboxes, Shrines, Essences and Azmeri Spirits with the modifier that these tablets have. Before, it used the one of the other tablets.

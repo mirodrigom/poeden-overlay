@@ -93,10 +93,7 @@ export class Shortcuts {
         this.typeInGame(async (input) => {
           await typeInChat(e.text, false, input);
         });
-      } else if (
-        e.action === "invite-player" &&
-        isCharacterName(e.character)
-      ) {
+      } else if (e.action === "invite-player" && isCharacterName(e.character)) {
         this.typeInGame(async (input) => {
           await typeInChat(`/invite ${e.character}`, true, input);
         });
@@ -487,13 +484,13 @@ export class Shortcuts {
 
 function pressKeysToCopyItemText(pressedModKeys: string[] = []) {
   let keys = ["Ctrl"];
-  if (process.platform !== "darwin") {
-    // On non-Mac platforms, don't toggle keys that are already being pressed.
-    //
-    // For unknown reasons, we need to toggle pressed keys on Mac for advanced
-    // mod descriptions to be copied. You can test this by setting the shortcut
-    // to "Alt + any letter". They'll work with this line, but not if it's
-    // commented out.
+  if (process.platform === "darwin") {
+    // On Mac, uiohook sends `C` only with the modifiers that it pressed itself,
+    // so a "Ctrl" being held does not count. It is the right one because after
+    // releasing the left one, uiohook no longer sees that the player holds it.
+    keys = ["CtrlRight"];
+  } else {
+    // Don't toggle keys that are already being pressed.
     keys = keys.filter((key) => !pressedModKeys.includes(key));
   }
 

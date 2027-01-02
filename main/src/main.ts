@@ -1,6 +1,6 @@
 "use strict";
 
-import { app, systemPreferences } from "electron";
+import { app } from "electron";
 import { uIOhook } from "uiohook-napi";
 import os from "node:os";
 import path from "node:path";
@@ -25,6 +25,7 @@ import { ExpeditionReader } from "./expedition/ExpeditionReader";
 import { TempleReader } from "./temple/TempleReader";
 import { installLauncher } from "./linux-launcher";
 import { catchListenerErrors } from "./input-hook";
+import { waitForAccessibility } from "./mac-permission";
 
 // After an update on Linux, this copy starts while the old one still closes.
 const waitUntil =
@@ -49,41 +50,10 @@ app.enableSandbox();
 let tray: AppTray;
 
 (async () => {
-  if (process.platform === "darwin") {
-    async function ensureAccessibilityPermission(): Promise<boolean> {
-      if (systemPreferences.isTrustedAccessibilityClient(false)) return true;
+  if (process.platform === "darwin" && !(await waitForAccessibility())) return;
 
-      // Trigger the system prompt
-      systemPreferences.isTrustedAccessibilityClient(true);
-
-      const maxWaitTime = 15000; // 15 seconds
-      const startTime = Date.now();
-
-      return await new Promise((resolve) => {
-        const interval = setInterval(() => {
-          if (systemPreferences.isTrustedAccessibilityClient(false)) {
-            clearInterval(interval);
-            resolve(true);
-          }
-
-          // Stop waiting if time runs out
-          if (Date.now() - startTime > maxWaitTime) {
-            clearInterval(interval);
-            resolve(false);
-          }
-        }, 1000);
-      });
-    }
-    const hasPermission = await ensureAccessibilityPermission();
-    if (!hasPermission) {
-      console.warn("Accessibility permission not granted, exiting");
-      app.quit();
-      return;
-    }
-    console.log("Accessibility permission granted, starting app");
-  }
-
-  app.on("ready", async () => {
+  // Not `app.on("ready")`: it can be ready before the permission is given.
+  app.whenReady().then(async () => {
     const logger = new Logger(eventPipe);
     const poeWindow = new GameWindow();
     const panel = new PanelWindow(poeWindow);
@@ -92,6 +62,10 @@ let tray: AppTray;
     app.on("second-instance", (_e, _argv, _dir, data) => {
       // This one only waits for the app to close.
       if ((data as { isUpdated?: boolean } | null)?.isUpdated) return;
+      panel.open();
+    });
+    // The same on Mac, which does not start a second one
+    app.on("activate", () => {
       panel.open();
     });
     if (process.argv.includes("--no-overlay")) {
