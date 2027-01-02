@@ -4,6 +4,8 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+## 0.6.0 (2027-01-02)
+
 - **Requests between overlays**: in **Services**, a green dot marks the sellers who are playing with the overlay open. Press **Contact carry** and they see it over their game, with a sound. They accept with one click, which invites you to their party, or say that they are busy, and you see the answer. If nobody answers in 5 minutes, you can whisper.
 - **Only sellers who are online** (**Services**): a red dot and **Not available** mark the ones who are not, until they open the overlay or PoEden. The list refreshes every minute.
 - **Most popular** (**Services**): it counts the deals that the seller accepted or confirmed, and not every click. Before, it was **Most searched**.
