@@ -60,22 +60,28 @@ test("a file that cannot be checked is not installed", () => {
   assert.equal(pickInstaller({}, "win32", "x64"), null);
 });
 
-test("another program does not get the libraries of our AppImage", () => {
-  const env = {
-    APPDIR: "/tmp/.mount_a",
-    APPIMAGE: "/home/me/overlay.AppImage",
-    ARGV0: "overlay",
-    OWD: "/home/me",
-    LD_LIBRARY_PATH: "/tmp/.mount_a/usr/lib",
-    PATH: "/tmp/.mount_a:/tmp/.mount_a/usr/sbin:/usr/bin:/tmp/.mount_ab",
-    HOME: "/home/me",
-  };
-  assert.deepEqual(cleanEnv(env), {
-    PATH: "/usr/bin:/tmp/.mount_ab",
-    HOME: "/home/me",
-  });
-  assert.deepEqual(cleanEnv({ PATH: "/usr/bin" }), { PATH: "/usr/bin" });
-});
+// AppImage is only on Linux, and Windows writes paths in another way.
+const onLinux = { skip: process.platform === "win32" };
+test(
+  "another program does not get the libraries of our AppImage",
+  onLinux,
+  () => {
+    const env = {
+      APPDIR: "/tmp/.mount_a",
+      APPIMAGE: "/home/me/overlay.AppImage",
+      ARGV0: "overlay",
+      OWD: "/home/me",
+      LD_LIBRARY_PATH: "/tmp/.mount_a/usr/lib",
+      PATH: "/tmp/.mount_a:/tmp/.mount_a/usr/sbin:/usr/bin:/tmp/.mount_ab",
+      HOME: "/home/me",
+    };
+    assert.deepEqual(cleanEnv(env), {
+      PATH: "/usr/bin:/tmp/.mount_ab",
+      HOME: "/home/me",
+    });
+    assert.deepEqual(cleanEnv({ PATH: "/usr/bin" }), { PATH: "/usr/bin" });
+  },
+);
 
 test("reads where Windows installed it", () => {
   const output =

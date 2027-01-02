@@ -112,21 +112,27 @@ test("scripts are valid and a title cannot inject code", () => {
   }
 });
 
-test("only a part of the picture takes clicks, and none takes the focus", () => {
-  const place = { x: 1, y: 2, width: 3, height: 4 };
-  const app = { service: ":1.2", pid: 7 };
-  const source = pictureScript(app, '/tmp/a "b"/p.png', place, null);
-  assert.match(source, /w\.pid === 7 [^]*\/ <\\d\+>\$\/[^]*"PoEden"/);
-  assert.ok(source.includes('"file:///tmp/a%20%22b%22/p.png"'));
-  assert.match(source, /WindowTransparentForInput.*WindowDoesNotAcceptFocus/);
-  assert.ok(!source.includes("MouseArea"));
+// KWin is only on Linux, and Windows writes paths in another way.
+const onLinux = { skip: process.platform === "win32" };
+test(
+  "only a part of the picture takes clicks, and none takes the focus",
+  onLinux,
+  () => {
+    const place = { x: 1, y: 2, width: 3, height: 4 };
+    const app = { service: ":1.2", pid: 7 };
+    const source = pictureScript(app, '/tmp/a "b"/p.png', place, null);
+    assert.match(source, /w\.pid === 7 [^]*\/ <\\d\+>\$\/[^]*"PoEden"/);
+    assert.ok(source.includes('"file:///tmp/a%20%22b%22/p.png"'));
+    assert.match(source, /WindowTransparentForInput.*WindowDoesNotAcceptFocus/);
+    assert.ok(!source.includes("MouseArea"));
 
-  const all = pictureScript(app, "/p.png", place, { ...place, x: 9 });
-  const [picture, part] = all.split("DBusCall");
-  assert.ok(!picture.includes("MouseArea"));
-  assert.match(part, /service: ":1.2"[^]*method: "click"[^]*x: 9/);
-  assert.match(part, /WindowDoesNotAcceptFocus[^]*MouseArea/);
-});
+    const all = pictureScript(app, "/p.png", place, { ...place, x: 9 });
+    const [picture, part] = all.split("DBusCall");
+    assert.ok(!picture.includes("MouseArea"));
+    assert.match(part, /service: ":1.2"[^]*method: "click"[^]*x: 9/);
+    assert.match(part, /WindowDoesNotAcceptFocus[^]*MouseArea/);
+  },
+);
 
 /** KWin with the game, the overlay and another app */
 function desktop() {
