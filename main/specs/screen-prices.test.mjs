@@ -202,7 +202,12 @@ test("does not make up rewards when something covers some of them", () => {
 });
 
 /** A tab with only these items, with the pictures that the overlay looks for */
-function drawTab(kind, counts, drop = 0, { size = 1, isOther = false } = {}) {
+function drawTab(
+  kind,
+  counts,
+  drop = 0,
+  { size = 1, isOther = false, glow = null } = {},
+) {
   const data = Buffer.alloc(WIDTH * HEIGHT * 3);
   const set = (x, y, rgb) => data.set(rgb, (y * WIDTH + x) * 3);
   const tab = raw.tabs.find((one) => one.kind === kind);
@@ -231,9 +236,39 @@ function drawTab(kind, counts, drop = 0, { size = 1, isOther = false } = {}) {
       for (let x = 0; x < w; x++) {
         const isItem = x > 25 && x < 55 && y > 25 && y < 55;
         set(x0 + x, y0 + y, isItem ? [200, 180, 90] : [8, 8, 40]);
+        // A bright picture with edges, also behind the number
+        if (glow && (x * 3 + y * 2) % 13 > 4) set(x0 + x, y0 + y, glow);
       }
     }
-    drawNumber(String(counts[name]), x0 + 4, y0 - 3, set, size);
+    // Between two rows of pixels over the bright ones, as in the game
+    const number = [String(counts[name]), x0 + 4, y0 - (glow ? 2.5 : 3)];
+    if (glow) {
+      // The black line that the game draws around the digits
+      drawNumber(
+        ...number,
+        (x, y, [value]) => {
+          if (value < 100) return;
+          for (const [dx, dy] of [
+            [-1, 0],
+            [1, 0],
+            [0, -1],
+            [0, 1],
+          ]) {
+            set(x + dx, y + dy, [6, 6, 6]);
+          }
+        },
+        size,
+      );
+    }
+    // And there the digits are not brighter than the picture
+    const dim = glow ? 0.78 : 1;
+    const setDigit = (x, y, rgb) =>
+      set(
+        x,
+        y,
+        rgb.map((value) => value * dim),
+      );
+    drawNumber(...number, setDigit, size);
   }
   return toPixels(data);
 }
@@ -249,7 +284,7 @@ function drawNumber(text, left, top, set, size) {
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const px = Math.floor((start + x - margin) / scale);
-        const at = `${px},${top + Math.floor(y / scale)}`;
+        const at = `${px},${Math.floor(top + y / scale)}`;
         light.set(
           at,
           (light.get(at) ?? 0) + values[y * width + x] / scale ** 2,
@@ -306,6 +341,31 @@ test("reads the stash with another background and the smaller numbers", () => {
   for (const { kind } of raw.tabs) {
     const empty = drawTab(kind, {}, 0, { isOther: true });
     assert.equal(findTab(windows, empty)?.tab.kind, kind);
+  }
+});
+
+test("reads the numbers over bright pictures, such as Perfect Essences", () => {
+  const counts = {
+    "Perfect Essence of the Body": 16,
+    "Perfect Essence of Flames": 12,
+    "Perfect Essence of Sorcery": 15,
+    "Perfect Essence of Alacrity": 13,
+    "Perfect Essence of Haste": 4,
+    "Perfect Essence of the Mind": 22,
+  };
+  for (const glow of [
+    [255, 190, 40],
+    [60, 255, 120],
+    [255, 120, 255],
+  ]) {
+    const pixels = drawTab("Essence", counts, 0, { size: 0.92, glow });
+    const tab = findTab(windows, pixels);
+    assert.equal(tab?.tab.kind, "Essence");
+    const read = readStash(windows, items, pixels, tab).items;
+    assert.deepEqual(
+      Object.fromEntries(read.map(({ name, count }) => [name, count])),
+      counts,
+    );
   }
 });
 

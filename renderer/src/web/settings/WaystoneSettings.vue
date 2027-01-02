@@ -55,7 +55,7 @@ import { STATS_ITERATOR } from "@/assets/data";
 import {
   StatMatcher,
   StatTag,
-  decisionHasColor,
+  decisionOf,
   isOutdated,
 } from "../map-check/common.js";
 
@@ -83,7 +83,7 @@ function findAllAreaMods(): StatMatcher[] {
           : undefined;
 
     for (const c of stat.matchers) {
-      out.push({ matchStr: c.string, tag });
+      out.push({ matchStr: c.string, ref: stat.ref, tag });
     }
   }
   out.sort(
@@ -107,17 +107,6 @@ import SettingsMatcherEntry from "../map-check/SettingsMatcherEntry.vue";
 
 const maps = computed(() => AppConfig<ItemCheckWidget>("item-check")!.maps);
 
-const selectedProfileMatchers = computed(() => {
-  const { profile } = maps.value;
-  const matchers = new Set<string>();
-  for (const entry of maps.value.selectedStats) {
-    if (decisionHasColor(entry.decision, profile)) {
-      matchers.add(entry.matcher);
-    }
-  }
-  return matchers;
-});
-
 const outdatedTranslationList = computed<StatMatcher[]>(() => {
   const { profile } = maps.value;
   return maps.value.selectedStats
@@ -135,7 +124,8 @@ const filteredStats = computed<StatMatcher[]>(() => {
     const searchStr = stat.matchStr.toLowerCase();
     if (!q.every((part) => searchStr.includes(part))) return false;
     if (onlySelected.value) {
-      return selectedProfileMatchers.value.has(stat.matchStr);
+      const { selectedStats, profile } = maps.value;
+      return !["-", "s"].includes(decisionOf(selectedStats, stat, profile));
     }
     return true;
   });

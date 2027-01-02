@@ -15,6 +15,7 @@
         v-show="isVisible(widget.wmId)"
         :config="widget"
         :id="`widget-${widget.wmId}`"
+        :data-pinned="isPinned(widget) || undefined"
         :is="registry.getWidgetComponent(widget.wmType)"
       />
     </template>
@@ -30,6 +31,7 @@
       "
       >{{ logs }}</pre>
     <held-cheat-sheet />
+    <request-notices :active="active" />
     <loading-animation />
     <div
       v-if="showEditingNotification"
@@ -69,12 +71,15 @@ import {
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { Host } from "@/web/background/IPC";
+import type { OverlayView } from "@ipc/types";
 import { Widget, WidgetManager } from "./interfaces";
 import { registry } from "./widget-registry.js";
 import { AppConfig, saveConfig, pushHostConfig } from "@/web/Config";
 import LoadingAnimation from "./LoadingAnimation.vue";
 import HeldCheatSheet from "../panel/HeldCheatSheet.vue";
 import { useHeldCheatSheet } from "../panel/cheat-sheets";
+import RequestNotices from "../services/RequestNotices.vue";
+import { useServiceRequests } from "../services/requests";
 import { tabOf } from "../panel/tabs";
 import type { PanelWidget } from "./widgets";
 // ---
@@ -90,6 +95,7 @@ export default defineComponent({
   components: {
     LoadingAnimation,
     HeldCheatSheet,
+    RequestNotices,
     DevWidget,
   },
   setup() {
@@ -108,7 +114,9 @@ export default defineComponent({
     const hideUI = shallowRef(false);
     const showEditingNotification = shallowRef(false);
     const isHiddenInGame = shallowRef(false);
+    const view = shallowRef<OverlayView | null>(null);
     const heldCheatSheet = useHeldCheatSheet(active);
+    const requests = useServiceRequests();
 
     watch(
       () => AppConfig().windowOpacity,
@@ -167,6 +175,8 @@ export default defineComponent({
       active.value = state.overlay;
       gameFocused.value = state.game;
       isHiddenInGame.value = state.isHiddenInGame;
+      view.value = state.view;
+      requests.setPlaying(state.game || state.overlay);
 
       if (active.value === false) {
         for (const w of widgets.value) {
@@ -287,6 +297,12 @@ export default defineComponent({
     }
 
     const visibilityState = computed(() => {
+      if (active.value && view.value) {
+        return windows.value.map(({ wmId, wmType }) => ({
+          wmId,
+          isVisible: wmType === view.value,
+        }));
+      }
       let showExclusive = AppConfig().widgets.find(
         (w) => w.wmZorder === "exclusive" && w.wmWants === "show",
       );
@@ -318,6 +334,7 @@ export default defineComponent({
       if (showEditingNotification.value) return true;
       if (AppConfig().logKeys) return true;
       if (heldCheatSheet.value) return true;
+      if (requests.hasNotices.value) return true;
 
       return visibilityState.value.some((w) => w.isVisible);
     });
@@ -330,6 +347,25 @@ export default defineComponent({
         Host.sendEvent({
           name: "OVERLAY->MAIN::render-state",
           payload: { shouldShow: curr },
+        });
+      },
+      { immediate: true },
+    );
+
+    /** It stays over the game without the overlay. */
+    const isPinned = ({ wmWants, wmFlags }: Widget) =>
+      wmWants === "show" &&
+      !wmFlags.includes("invisible-on-blur") &&
+      !wmFlags.includes("hide-on-blur") &&
+      !wmFlags.includes("uninitialized");
+    const hasPinned = computed(() => windows.value.some(isPinned));
+    watch(
+      hasPinned,
+      (hasPinned) => {
+        if (!Host.isElectron) return;
+        Host.sendEvent({
+          name: "OVERLAY->MAIN::pinned",
+          payload: { hasPinned },
         });
       },
       { immediate: true },
@@ -373,6 +409,7 @@ export default defineComponent({
       size,
       active,
       isHiddenInGame,
+      view,
       widgets: computed(() => AppConfig().widgets),
       show,
       hide,
@@ -429,11 +466,13 @@ export default defineComponent({
 
     return {
       t,
+      active,
       poePanelWidth,
       overlayBackground,
       windows,
       handleBackgroundClick,
       isVisible,
+      isPinned,
       overlayKey: computed(() => AppConfig().overlayKey),
       get showLogs() {
         return !active.value && AppConfig().logKeys;

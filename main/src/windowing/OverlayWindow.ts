@@ -5,14 +5,18 @@ import {
   OverlayController,
   OVERLAY_WINDOW_OPTS,
 } from "electron-overlay-window";
+import type { OverlayView } from "../../../ipc/types";
 import type { ServerEvents } from "../server";
 import type { Logger } from "../RemoteLogger";
 import type { GameWindow } from "./GameWindow";
 import { KWinBridge, type GameInfo, type HotkeyPress } from "./KWinBridge";
+import { PinnedView } from "./PinnedView";
 
 /** Windows lose and gain the focus one after the other, not at once. */
 const FOCUS_SETTLE_MS = 150;
 const GAME_FOCUS_TIMEOUT_MS = 2000;
+/** For the page to know that it is active */
+const CLICK_DELAY_MS = 60;
 /** What Windows takes to draw the desktop without the overlay, with margin */
 const REDRAW_MS = 150;
 
@@ -27,6 +31,9 @@ export class OverlayWindow {
   /** The game was found, and it runs on Wayland. */
   onWaylandGame?: () => void;
   private isOverlayKeyUsed = false;
+  /** What is open instead of the panel */
+  private view: OverlayView | null = null;
+  private viewKeys = new Map<string, OverlayView>();
   private shouldShowOverlay = true;
   private hideOverlayOnBlur = false;
   /** Title of the game it looks for. It changes only with a restart. */
@@ -34,6 +41,12 @@ export class OverlayWindow {
   /** Set only while the game runs natively on Wayland */
   private kwin?: KWinBridge;
   private focusTimer?: NodeJS.Timeout;
+  /** Something stays visible while playing. On Wayland it needs `pinned`. */
+  private hasPinned = false;
+  private pinned?: PinnedView;
+  /** The overlay is below the game, and the player sees its picture. */
+  private isBelowGame = false;
+  private isShowingGameAlone = false;
 
   constructor(
     private server: ServerEvents,
@@ -61,6 +74,17 @@ export class OverlayWindow {
     this.server.onEventAnyClient("OVERLAY->MAIN::render-state", (e) => {
       this.shouldShowOverlay = e.shouldShow;
       this.syncWindowVisibility();
+    });
+
+    this.server.onEventAnyClient("OVERLAY->MAIN::pinned", (e) => {
+      this.hasPinned = e.hasPinned;
+      if (!this.isInteractable) {
+        if (!e.hasPinned) this.endPinned();
+      } else if (e.hasPinned) {
+        this.pinned?.show();
+      } else {
+        this.pinned?.stop();
+      }
     });
 
     this.window = new BrowserWindow({
@@ -123,7 +147,11 @@ export class OverlayWindow {
 
       if (this.kwin) {
         // The script in KWin places it over the game and gives it the focus.
-        this.window?.show();
+        if (this.isBelowGame) {
+          this.kwin.focusOverlay().catch(this.logKWinError);
+        } else {
+          this.window?.show();
+        }
         this.poeWindow.isActive = false;
         return;
       }
@@ -140,8 +168,10 @@ export class OverlayWindow {
       this.isInteractable = false;
 
       if (this.kwin) {
+        // Before the game is active, when KWin would show it.
+        if (this.isShowingGameAlone) this.pinned?.stop();
         this.kwin.focusGame().catch(this.logKWinError);
-        this.window?.hide();
+        this.leaveOnWayland();
         this.poeWindow.isActive = true;
         return;
       }
@@ -153,9 +183,14 @@ export class OverlayWindow {
     }
   };
 
-  toggleActiveState = () => {
+  /** The key of what is open closes it, and the one of the other changes it. */
+  toggleActiveState = (view: OverlayView | null = null) => {
     this.isOverlayKeyUsed = true;
-    if (this.isInteractable) {
+    const isOther = view !== this.view;
+    if (!this.isInteractable || isOther) this.view = view;
+    if (this.isInteractable && isOther) {
+      this.sendFocus();
+    } else if (this.isInteractable) {
       this.assertGameActive();
     } else {
       this.assertOverlayActive();
@@ -191,10 +226,12 @@ export class OverlayWindow {
   /** Hides the overlay during the task, with the game as the active window. */
   async withGameAlone<T>(task: () => Promise<T>): Promise<T> {
     if (!this.kwin) throw new Error("The game cannot be shown alone");
+    this.isShowingGameAlone = true;
     try {
       await this.focusGame();
       return await task();
     } finally {
+      this.isShowingGameAlone = false;
       this.assertOverlayActive();
     }
   }
@@ -256,10 +293,18 @@ export class OverlayWindow {
           return;
         }
         this.kwin = kwin;
+        this.pinned = new PinnedView(
+          this.window!,
+          kwin,
+          () => this.poeWindow.bounds,
+          this.logKWinError,
+        );
         this.logger.write("info [Overlay] PoE2 runs on Wayland, using KWin");
         this.poeWindow.waylandBounds = info;
         // Electron sends this when the window opens, after the KWin script.
         this.window?.setAlwaysOnTop(true);
+        // Otherwise it asks KWin for a fixed size, the one it was created with.
+        this.window?.setResizable(true);
         this.handleOverlayAttached();
         this.onWaylandGame?.();
       }
@@ -267,13 +312,29 @@ export class OverlayWindow {
     });
     kwin.on("overlay", () => {
       clearTimeout(this.focusTimer);
+      this.isBelowGame = false;
+      if (this.hasPinned) this.pinned?.show();
+      else this.pinned?.stop();
     });
     kwin.on("other", () => {
       clearTimeout(this.focusTimer);
       this.focusTimer = setTimeout(this.handleKWinBlur, FOCUS_SETTLE_MS);
     });
     kwin.on("closed", () => {
-      if (this.kwin) this.handleKWinBlur();
+      if (!this.kwin) return;
+      this.handleKWinBlur();
+      this.endPinned();
+    });
+    kwin.on("click", (position) => {
+      const point = this.pinned?.toPage(position);
+      if (!point || !this.isBelowGame) return;
+      // The player clicked a picture, so the real one gets the same click.
+      kwin.once("overlay", () => {
+        setTimeout(() => {
+          this.click(point);
+        }, CLICK_DELAY_MS);
+      });
+      this.assertOverlayActive();
     });
     kwin.on("hotkey", (press) => {
       if (!this.kwin) return;
@@ -311,6 +372,11 @@ export class OverlayWindow {
     this.logger.write(`error [Overlay] KWin: ${(e as Error).message}`);
   };
 
+  /** For when the overlay is open: the game does not get the keys then. */
+  setViewKeys(keys: ReadonlyArray<readonly [string, OverlayView]>) {
+    this.viewKeys = new Map(keys);
+  }
+
   /** They work only while the game runs on Wayland; see `onGameKey`. */
   setGameKeys(shortcuts: string[]) {
     this.gameKeys = shortcuts.filter((key) => key !== this.overlayKey);
@@ -337,16 +403,47 @@ export class OverlayWindow {
   private handleKWinGameActive(info: GameInfo) {
     clearTimeout(this.focusTimer);
     this.poeWindow.waylandBounds = info;
-    if (this.isInteractable) this.window?.hide();
+    if (this.isInteractable) this.leaveOnWayland();
+    else if (!this.poeWindow.isActive) this.resumePinned();
     this.poeWindow.isActive = true;
     this.updateKWinHotkey();
+  }
+
+  /** The overlay loses the focus: it hides, except what is pinned. */
+  private leaveOnWayland() {
+    if (!this.window || !this.kwin) return;
+    if (this.hasPinned && !this.isShowingGameAlone) {
+      this.isBelowGame = true;
+      this.pinned?.show();
+    } else {
+      this.endPinned();
+      this.window.hide();
+    }
+  }
+
+  private resumePinned() {
+    if (this.isBelowGame) this.pinned?.show();
+  }
+
+  private endPinned() {
+    this.pinned?.stop();
+    if (!this.isBelowGame) return;
+    this.isBelowGame = false;
+    this.window?.hide();
+  }
+
+  private click({ x, y }: { x: number; y: number }) {
+    if (!this.isInteractable) return;
+    const event = { x, y, button: "left", clickCount: 1 } as const;
+    this.window?.webContents.sendInputEvent({ ...event, type: "mouseDown" });
+    this.window?.webContents.sendInputEvent({ ...event, type: "mouseUp" });
   }
 
   private handleKWinBlur = () => {
     if (!this.kwin) return;
     if (this.isInteractable) {
       this.isInteractable = false;
-      this.window?.hide();
+      this.leaveOnWayland();
       // The game was already inactive, so this would not be sent.
       this.handlePoeWindowActiveChange(false);
     }
@@ -384,8 +481,18 @@ export class OverlayWindow {
       }
       case this.overlayKey: {
         event.preventDefault();
-        process.nextTick(this.toggleActiveState);
+        process.nextTick(() => {
+          this.toggleActiveState();
+        });
         break;
+      }
+      default: {
+        const view = this.viewKeys.get(code);
+        if (!view) break;
+        event.preventDefault();
+        process.nextTick(() => {
+          this.toggleActiveState(view);
+        });
       }
     }
   };
@@ -437,18 +544,24 @@ export class OverlayWindow {
     if (isActive && this.isInteractable) {
       this.isInteractable = false;
     }
+    if (!this.isInteractable) this.view = null;
+    this.sendFocus();
+    this.syncWindowVisibility();
+  };
+
+  private sendFocus() {
     this.server.sendEventTo("broadcast", {
       name: "MAIN->OVERLAY::focus-change",
       payload: {
-        game: isActive,
+        game: this.poeWindow.isActive,
         overlay: this.isInteractable,
         usingHotkey: this.isOverlayKeyUsed,
+        view: this.view,
         isHiddenInGame: Boolean(this.kwin),
       },
     });
     this.isOverlayKeyUsed = false;
-    this.syncWindowVisibility();
-  };
+  }
 
   private syncWindowVisibility() {
     if (!this.window || !this.hideOverlayOnBlur || this.kwin) return;

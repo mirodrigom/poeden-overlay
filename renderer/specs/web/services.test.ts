@@ -1,16 +1,20 @@
+import { replyTo } from "@/web/services/whispers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@specs/vitest.setup";
 import { Host } from "@/web/background/IPC";
 import { existsSync } from "node:fs";
-import { bySection, lookOf } from "@/web/services/catalog";
+import { bySection, contactLabelOf, lookOf } from "@/web/services/catalog";
 import {
   byType,
   contactSeller,
   fetchServices,
   groupOf,
+  isOffline,
+  onlineFirst,
   popularTypes,
   priceInDivines,
   selectServices,
+  type SellerPresence,
   type Service,
 } from "@/web/services/services";
 
@@ -80,7 +84,30 @@ describe("groupOf", () => {
   });
 });
 
-describe("the most searched", () => {
+describe("onlineFirst", () => {
+  const from = (id: string, presence?: SellerPresence) =>
+    service(id, { seller: { ...service(id).seller, presence } });
+
+  it("puts first who can answer now, and only stops the ones who are offline", () => {
+    const list = [
+      from("away", "away"),
+      from("old answer"),
+      from("site", "site"),
+      from("today", "today"),
+      from("overlay", "overlay"),
+    ];
+    expect(ids(onlineFirst(list))).toEqual([
+      "site",
+      "overlay",
+      "away",
+      "old answer",
+      "today",
+    ]);
+    expect(ids(list.filter(isOffline))).toEqual(["away", "today"]);
+  });
+});
+
+describe("the most popular", () => {
   const list = [
     service("a", { title: "Xesht", contacts: 3 }),
     service("b", { title: "Leech XP", contacts: 1 }),
@@ -204,4 +231,29 @@ describe("selectServices", () => {
     const res = selectServices(list, { ...all, search: "eu arbiter" });
     expect(ids(res)).toEqual(["a"]);
   });
+});
+
+describe("replyTo", () => {
+  it("is one line for the character", () => {
+    const whisper = {
+      id: "1",
+      player: "Monk",
+      character: "Monk",
+      about: "Carry\nx",
+      confirmed: false,
+      whisperedAt: 0,
+    };
+    expect(replyTo(whisper)).toBe("@Monk Hi! About: Carry x (PoEden)");
+    expect(replyTo({ ...whisper, about: null })).toBe("@Monk Hi! (PoEden)");
+  });
+});
+
+it("the button says what kind of service it is", () => {
+  const label = (category: string, title: string) =>
+    contactLabelOf(service("a", { category, title }));
+  expect(label("boss-carries", "The Arbiter of Ash")).toBe("contact_carry");
+  expect(label("leveling-mapping", "4th Ascendancy")).toBe("contact_carry");
+  expect(label("leveling-mapping", "1-70")).toBe("contact_leveling");
+  expect(label("challenges", "12 of 40")).toBe("contact_challenge");
+  expect(label("custom", "Anything")).toBe("contact_service");
 });

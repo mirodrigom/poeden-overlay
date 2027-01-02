@@ -12,15 +12,23 @@ export interface DigitData {
   glyphs: Array<{ width: number; advance: number; alpha: string }>;
 }
 
+/** The digit and its outline. Flat lists, as they are compared many times. */
 interface Shape {
   /** From where the digit starts */
-  points: Array<[x: number, y: number, light: number]>;
+  xs: Int32Array;
+  ys: Int32Array;
+  light: Float64Array;
+  /** Of all the light */
+  sum: number;
+  spread: number;
+  /** The first and the last column and row */
+  box: { left: number; right: number; top: number; bottom: number };
 }
 
-/** `shapes` has one for each quarter of a pixel. */
+/** `shapes` has one for each part of a pixel: first down, and then across. */
 interface Glyph {
   advance: number;
-  shapes: Shape[];
+  shapes: Shape[][];
 }
 
 export interface Glyphs {
@@ -40,8 +48,10 @@ const SIZES = [1, 0.96, 0.92];
 const START_X = [1, 8];
 const START_Y = [-5, 0];
 const MAX_DIGITS = 5;
-/** The black line around each digit */
-const OUTLINE = 1.5;
+/** The text can start between two rows of pixels. */
+const ROW_PARTS = 2;
+/** The black line around each digit. Farther there can be a bright picture. */
+const OUTLINE = 1.25;
 const MIN_SCORE = 0.65;
 /** Something that could be one more digit */
 const MAYBE_SCORE = 0.55;
@@ -71,7 +81,7 @@ function drawGlyphs(
       x >= 0 && y >= 0 && x < width && y < height
         ? values[y * width + x] / 255
         : 0;
-    const shapes = Array.from({ length: scale }, (_, phase) => {
+    const draw = (drop: number, phase: number): Shape => {
       const light = new Map<string, [number, number, number]>();
       const columns = Math.ceil((width - left) / scale) + 1;
       for (let y = -2; y < height / scale + 2; y++) {
@@ -81,7 +91,7 @@ function drawGlyphs(
             for (let sx = 0; sx < scale; sx++) {
               sum += at(
                 Math.floor((x * scale + sx - phase + 0.5) / size) + left,
-                Math.floor((y * scale + sy + 0.5) / size),
+                Math.floor(((y - drop) * scale + sy + 0.5) / size),
               );
             }
           }
@@ -99,12 +109,34 @@ function drawGlyphs(
         }
         return false;
       };
-      return {
-        points: [...light.values()].filter(([x, y]) => isNear(x, y)),
-      };
-    });
+      return toShape([...light.values()].filter(([x, y]) => isNear(x, y)));
+    };
+    const shapes = Array.from({ length: ROW_PARTS }, (_, row) =>
+      Array.from({ length: scale }, (_, phase) => draw(row / ROW_PARTS, phase)),
+    );
     return { advance: (advance / scale) * size, shapes };
   });
+}
+
+function toShape(points: Array<[x: number, y: number, light: number]>): Shape {
+  const xs = Int32Array.from(points, ([x]) => x);
+  const ys = Int32Array.from(points, ([, y]) => y);
+  const light = Float64Array.from(points, ([, , value]) => value);
+  const sum = light.reduce((all, value) => all + value, 0);
+  const squares = light.reduce((all, value) => all + value * value, 0);
+  return {
+    xs,
+    ys,
+    light,
+    sum,
+    spread: squares - (sum * sum) / points.length,
+    box: {
+      left: Math.min(...xs),
+      right: Math.max(...xs),
+      top: Math.min(...ys),
+      bottom: Math.max(...ys),
+    },
+  };
 }
 
 /**
@@ -131,7 +163,7 @@ export interface Reading {
 
 function readCount(pixels: Pixels, digits: Glyph[], slot: Area): Reading {
   let best = { text: "", total: 0, isCut: false };
-  for (let dy = START_Y[0]; dy <= START_Y[1]; dy++) {
+  for (let dy = START_Y[0]; dy <= START_Y[1]; dy += 1 / ROW_PARTS) {
     const y = slot.y + dy;
     const first = findDigit(
       pixels,
@@ -205,8 +237,10 @@ function findDigit(
   minContrast = MIN_CONTRAST,
 ) {
   const best = { digit: 0, score: 0, x };
-  const phases = list[0].shapes.length;
-  const top = Math.round(y);
+  const phases = list[0].shapes[0].length;
+  const rows = Math.round(y * ROW_PARTS);
+  const top = Math.floor(rows / ROW_PARTS);
+  const row = rows - top * ROW_PARTS;
   for (let step = 0; step <= space * phases; step++) {
     const quarters = Math.round(x * phases) + step;
     const left = Math.floor(quarters / phases);
@@ -214,7 +248,7 @@ function findDigit(
     for (let digit = 0; digit < list.length; digit++) {
       const score = compare(
         pixels,
-        list[digit].shapes[phase],
+        list[digit].shapes[row][phase],
         left,
         top,
         minContrast,
@@ -228,25 +262,28 @@ function findDigit(
 }
 
 function compare(
-  pixels: Pixels,
-  { points }: Shape,
+  { rgb, width, height }: Pixels,
+  { xs, ys, light, sum, spread, box }: Shape,
   left: number,
   top: number,
   minContrast: number,
 ) {
-  let [a, b, aa, bb, ab] = [0, 0, 0, 0, 0];
-  for (const [x, y, light] of points) {
-    if (!pixels.isInside(left + x, top + y, 0)) return 0;
-    const p = pixels.light[(top + y) * pixels.width + left + x];
+  if (left + box.left < 0 || left + box.right >= width) return 0;
+  if (top + box.top < 0 || top + box.bottom >= height) return 0;
+  let [a, aa, ab] = [0, 0, 0];
+  const n = xs.length;
+  for (let i = 0; i < n; i++) {
+    const at = ((top + ys[i]) * width + left + xs[i]) * 3;
+    // The numbers are grey. The pictures behind them can be as bright, but most
+    // have a colour, and then one of the three is darker.
+    let p = rgb[at];
+    if (rgb[at + 1] < p) p = rgb[at + 1];
+    if (rgb[at + 2] < p) p = rgb[at + 2];
     a += p;
-    b += light;
     aa += p * p;
-    bb += light * light;
-    ab += p * light;
+    ab += p * light[i];
   }
-  const n = points.length;
-  const spread = bb - (b * b) / n;
-  const both = ab - (a * b) / n;
+  const both = ab - (a * sum) / n;
   // How much lighter the digit is than its outline
   if (both / spread < minContrast) return 0;
   return both / Math.sqrt(spread * (aa - (a * a) / n));

@@ -4,6 +4,35 @@ Notes for the next release go under "Unreleased". `npm run release` gives them a
 
 ## Unreleased
 
+- **Requests between overlays**: in **Services**, a green dot marks the sellers who are playing with the overlay open. Press **Contact carry** and they see it over their game, with a sound. They accept with one click, which invites you to their party, or say that they are busy, and you see the answer. If nobody answers in 5 minutes, you can whisper.
+- **Only sellers who are online** (**Services**): a red dot and **Not available** mark the ones who are not, until they open the overlay or PoEden. The list refreshes every minute.
+- **Most popular** (**Services**): it counts the deals that the seller accepted or confirmed, and not every click. Before, it was **Most searched**.
+- **Region**: in **Services**, the region of a seller is in green when it is yours, and in red when it is not. Yours is the one of your PoEden account.
+- **Your whispers**: next to the panel, as in PoEden, who contacted you and who you contacted. `Alt + C` opens them alone, without the panel. Invite them, write to them, and say if you traded or not, each with one click. The flag reports a player to PoEden.
+- **Latest version for services**: to contact sellers, or to appear as online, the overlay has to be the latest version. If it is not, it says so in red, with a button to update.
+- **Pin the panel on Linux with the game on Wayland**: the pin beside the X also works there. The panel stays over the game when you click outside, and a click on it uses it again. While you play, what it shows renews itself every 2 seconds.
+- **Closing a pinned panel**: the X closes it and takes the pin away. The pin alone does not close it.
+- **Holding the overlay key on Linux with the game on Wayland**: it opens or closes the overlay once. Before, it opened and closed many times.
+- **Your services**: the new **Requests** tab has what you were asked, what you asked for and what you have posted, and says if something is hidden because you have to renew it. **Do not disturb** stops the requests and hides that you are online.
+- **Is it good for me?** (Path of Exile 2): `Ctrl + Q` over an item. Over a waystone, it marks the modifiers that are dangerous, with the worst first. Some come marked, and you change each one with a click. Over equipment, it compares it with your build. `Ctrl + D` is still the price.
+- **Compare with my build** (Path of Exile 2, in English): how your damage, effective life and resistances would change with the item, with the numbers of Path of Building. It needs PoB Redux, a free program of another author, open on the same computer. **Settings > My build** downloads its last version on Windows and Linux. Opened from the overlay, it connects by itself. The installer for Windows also asks if you want it. It is off until you turn it on, and it never changes your build.
+- **Report a bug**: in **Settings**, you write what happened and it opens the form of GitHub already filled, with the version, your system and the log without your personal folders. You see it before sending it, and you need a GitHub account.
+- **Links**: a new tab with good pages of the community for the game that you play: poe.ninja, Craft of Exile, Maxroll, FilterBlade, PoEDB, the wiki and others. They open in your browser.
+- **Wealth** (Path of Exile 2): each tab of the stash that you read with `Ctrl + E` is saved on your computer, and the new **Wealth** tab shows how what you have changes.
+- **7-day change**: the lists of the stash and Ritual show how the price of each thing changed this week.
+- **Value of the stash** (Path of Exile 2): it reads how many there are of the things with a bright picture, such as Perfect Essences. Before, many had “× ?”, and some counted as one.
+- **Vendors** (Path of Exile 2, in English): in **Search**, choose what you want, such as movement speed, life or resistances, and it writes the search for the vendor.
+- **Items that were missing** (Path of Exile 2): 37 items that the game added in its last patches, such as Bat Idol, and the uniques with a Runeforged or Runemastered base. Before, those uniques were searched with their normal base. Bases and modifiers have names in more languages.
+- **Overseer Tablets** (Path of Exile 2): the price check searches for additional Strongboxes, Shrines, Essences and Azmeri Spirits with the modifier that these tablets have. Before, it used the one of the other tablets.
+- **Runes of an item** (Path of Exile 2): they are recognized when the item increases the effect of what is in its sockets.
+- **Mageblood** (Path of Exile 2): with one Legacy chosen and two repeated, the search no longer finds the ones that repeat others.
+- **Listings in other orbs** (Path of Exile 2): a price in Greater or Perfect orbs, or in others, is also converted to divine, chaos or exalted orbs.
+- **All modifiers selected by default**: the option also works with waystones.
+- **Settings > Waystones**: three modifiers of Path of Exile 1 that came marked as "outdated" are gone. What you chose stays.
+- **Linux**: chat commands such as `/hideout` wait for the chat to open. Before, the text could go to the game.
+- **Small game windows, or a large text size**: the texts at the top of the panel no longer cover each other, and more tabs fit on the left.
+- **Errors reading the keyboard or the mouse**: they no longer close the overlay, and the log says what happened.
+
 ## 0.5.1 (2027-01-01)
 
 - **Newer prices**: the overlay asks for prices every 10 minutes while you use it, instead of 31, and the card says how old each one is. The Currency Exchange of the game can still be different, as its ratio changes all the time.

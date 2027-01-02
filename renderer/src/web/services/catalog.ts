@@ -71,6 +71,15 @@ export function lookOf({ category, title }: Service): {
   return { section, icons: icons.map(iconUrl) };
 }
 
+/** Said on its button, so that nobody takes the service for an item */
+const CONTACT: Partial<Record<SectionId, string>> = {
+  leveling: "contact_leveling",
+  challenges: "contact_challenge",
+  other: "contact_service",
+};
+export const contactLabelOf = (service: Service) =>
+  CONTACT[lookOf(service).section] ?? "contact_carry";
+
 function find(
   category: string,
   title: string,

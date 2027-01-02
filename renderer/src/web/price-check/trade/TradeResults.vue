@@ -87,10 +87,19 @@
                 :amount="r.price.amount"
                 :currency="r.price.currency"
               />
-              <span v-else-if="r.price" class="truncate text-gold-400"
-                >{{ displayRounding(r.price.amount) }}
-                {{ r.price.currency }}</span
+              <span
+                v-else-if="r.price"
+                class="inline-flex min-w-0 items-center gap-1 text-gold-400"
+                :title="`${displayRounding(r.price.amount)} ${currencyName(r.price.currency)}`"
               >
+                <template v-if="converted(r.price)"
+                  >≈<currency-amount v-bind="converted(r.price)!"
+                /></template>
+                <span v-else class="truncate"
+                  >{{ displayRounding(r.price.amount) }}
+                  {{ currencyName(r.price.currency) }}</span
+                >
+              </span>
               <span v-else class="text-gray-500">{{ t(":no_price") }}</span>
               <span v-if="r.count > 1" class="text-gray-500"
                 >×{{ r.count }}</span
@@ -143,8 +152,10 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, watch } from "vue";
 import { useNow } from "@vueuse/core";
+import { TRADE_TAG_TO_REF } from "@/assets/data";
+import { AppConfig } from "@/web/Config";
 import { Host } from "@/web/background/IPC";
-import { displayRounding } from "@/web/background/Prices";
+import { displayRounding, usePoeninja } from "@/web/background/Prices";
 import { useI18nNs } from "@/web/i18n";
 import CurrencyAmount from "@/web/ui/CurrencyAmount.vue";
 import {
@@ -208,6 +219,24 @@ const minutesOld = computed(() =>
 
 const isCommon = (tag: string): tag is CommonCurrency =>
   Object.hasOwn(CURRENCIES, tag);
+
+const { cachedCurrencyByQuery } = usePoeninja();
+const currencyName = (tag: string) => TRADE_TAG_TO_REF.get(tag) ?? tag;
+
+/** Some ask for other orbs, such as Greater Exalted ones. */
+function converted(price: { amount: number; currency: string }) {
+  // The prices of Path of Exile 1 are not by name here.
+  if (AppConfig().game === "poe1") return undefined;
+  const name = TRADE_TAG_TO_REF.get(price.currency);
+  const value =
+    name && cachedCurrencyByQuery({ ns: "ITEM", name }, price.amount);
+  if (!value) return undefined;
+  const { min, currency } = value;
+  return {
+    amount: min,
+    currency: currency === "div" ? ("divine" as const) : currency,
+  };
+}
 
 const currency = shallowRef<CommonCurrency>("exalted");
 watch(

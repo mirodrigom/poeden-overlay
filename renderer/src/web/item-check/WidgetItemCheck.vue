@@ -7,14 +7,20 @@
   >
     <template v-if="item">
       <MapCheck v-if="isMapLike" :item="item" :config="config.maps" />
-      <ItemInfo v-else :item="item" />
+      <ItemInfo
+        v-else
+        :key="checkId"
+        :item="item"
+        :text="text"
+        :build="config.build"
+      />
     </template>
   </Widget>
 </template>
 
 <script lang="ts">
 import type { WidgetSpec } from "../overlay/interfaces";
-import type { ItemCheckWidget } from "./widget.js";
+import { ITEM_CHECK_KEY, POB_PORT, type ItemCheckWidget } from "./widget";
 
 export default {
   widget: {
@@ -28,7 +34,7 @@ export default {
         wmWants: "hide",
         wmZorder: "exclusive",
         wmFlags: ["hide-on-blur", "menu::skip"],
-        hotkey: null,
+        hotkey: ITEM_CHECK_KEY,
         wikiKey: null,
         poedbKey: null,
         craftOfExileKey: null,
@@ -41,6 +47,7 @@ export default {
           showNewStats: false,
           selectedStats: [],
         },
+        build: { isOn: false, port: POB_PORT },
       };
     },
   } satisfies WidgetSpec,
@@ -66,6 +73,9 @@ const wm = inject<WidgetManager>("wm")!;
 
 const checkPosition = ref({ x: 1, y: 1 });
 const item = ref<ParsedItem | null>(null);
+const text = ref("");
+/** The same item again is another check: the build can be different. */
+const checkId = ref(0);
 
 registerActions();
 
@@ -73,6 +83,8 @@ MainProcess.onEvent("MAIN->CLIENT::item-text", (e) => {
   if (e.target !== "item-check") return;
 
   checkPosition.value = e.position;
+  text.value = e.clipboard;
+  checkId.value++;
   item.value = parseClipboard(e.clipboard).unwrapOr(null);
   if (item.value) {
     wm.show(props.config.wmId);
@@ -106,7 +118,8 @@ const isMapLike = computed(() => {
     info: { refName },
   } = item.value;
   return (
-    (category === ItemCategory.Map && rarity !== ItemRarity.Unique) ||
+    ((category === ItemCategory.Map || category === ItemCategory.Waystone) &&
+      rarity !== ItemRarity.Unique) ||
     category === ItemCategory.HeistContract ||
     category === ItemCategory.HeistBlueprint ||
     category === ItemCategory.Invitation ||

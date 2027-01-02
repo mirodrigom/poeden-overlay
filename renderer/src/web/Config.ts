@@ -1,3 +1,4 @@
+import { WHISPERS_KEY } from "./services/whispers-key";
 import { reactive as deepReactive, shallowRef, toRaw } from "vue";
 import isDeepEqual from "fast-deep-equal";
 import { Host } from "@/web/background/IPC";
@@ -5,8 +6,13 @@ import { HostConfig, ShortcutAction } from "@ipc/types";
 import type * as widget from "./overlay/widgets";
 import { DEFAULT_MIN } from "./screen-prices/prices";
 import type { StashSearchWidget } from "./stash-search/widget";
-import type { ItemCheckWidget } from "./item-check/widget";
+import {
+  ITEM_CHECK_KEY,
+  POB_PORT,
+  type ItemCheckWidget,
+} from "./item-check/widget";
 import type { ItemSearchWidget } from "./item-search/widget";
+import { withoutOldDefaults } from "./map-check/old-defaults";
 import { registry as widgetRegistry } from "./overlay/widget-registry.js";
 import { LibraryWidget } from "./library/widget";
 
@@ -161,6 +167,8 @@ export interface Config {
   enableAlphas: boolean;
   alphas: Array<"library" | "beta-coe">;
   readClientLog: boolean; // default to false, opt-in only
+  /** Requests for the services of the player. `quiet` is "do not disturb" */
+  requests: { quiet: boolean; sound: boolean };
 }
 
 export const defaultConfig = (): Config => ({
@@ -238,6 +246,7 @@ export const defaultConfig = (): Config => ({
   enableAlphas: false, // default to false, opt-in only
   alphas: [],
   readClientLog: false, // default to false, opt-in only
+  requests: { quiet: false, sound: true },
 });
 
 function upgradeConfig(_config: Config): Config {
@@ -688,6 +697,7 @@ function upgradeConfig(_config: Config): Config {
   config.windowOpacity ??= 90;
   config.game ??= "poe2";
   config.showFullscreenTip ??= true;
+  config.requests ??= { quiet: false, sound: true };
   // The settings are a tab of the panel now, and the tips are gone.
   config.widgets = config.widgets.filter((w) => w.wmType !== "settings");
   delete (config as any).tipsFrequency;
@@ -699,12 +709,39 @@ function upgradeConfig(_config: Config): Config {
   const tradeWidget = config.widgets.find((w) => w.wmType === "price-check") as
     widget.PriceCheckWidget | undefined;
   if (tradeWidget) tradeWidget.tradeInOverlay ??= true;
-  for (const wmType of ["panel", "services", "temple", "expedition"]) {
+  for (const wmType of [
+    "panel",
+    "services",
+    "whispers",
+    "temple",
+    "expedition",
+  ]) {
     if (config.widgets.some((w) => w.wmType === wmType)) continue;
+    const added = defaultConfig().widgets.find((w) => w.wmType === wmType)!;
+    // The player could have given the key to something else.
+    if (
+      wmType === "whispers" &&
+      JSON.stringify(config).includes(`"${WHISPERS_KEY}"`)
+    ) {
+      (added as widget.WhispersWidget).hotkey = null;
+    }
     config.widgets.push({
-      ...defaultConfig().widgets.find((w) => w.wmType === wmType)!,
+      ...added,
       wmId: Math.max(0, ...config.widgets.map((_) => _.wmId)) + 1,
     });
+  }
+
+  for (const w of config.widgets) {
+    if (w.wmType !== "item-check") continue;
+    w.maps.selectedStats = withoutOldDefaults(w.maps.selectedStats);
+  }
+
+  for (const w of config.widgets) {
+    if (w.wmType !== "item-check" || w.build) continue;
+    w.build = { isOn: false, port: POB_PORT };
+    // Once, and only if nothing else uses it: the player can remove it.
+    const isFree = !JSON.stringify(config).includes(`"${ITEM_CHECK_KEY}"`);
+    if (isFree) w.hotkey ??= ITEM_CHECK_KEY;
   }
 
   for (const w of config.widgets) {
@@ -823,6 +860,13 @@ function getConfigForHost(): HostConfig {
       shortcut: expedition.hotkey,
       action: { type: "read-screen", target: "expedition" },
       keepModKeys: true,
+    });
+  }
+  const whispers = AppConfig("whispers") as widget.WhispersWidget;
+  if (whispers.hotkey) {
+    actions.push({
+      shortcut: whispers.hotkey,
+      action: { type: "toggle-overlay", view: "whispers" },
     });
   }
   const panel = AppConfig("panel") as widget.PanelWidget;

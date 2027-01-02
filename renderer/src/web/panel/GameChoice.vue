@@ -20,7 +20,7 @@
     </div>
     <select
       v-model="league"
-      class="setting-select h-8 min-w-0 max-w-[14rem] !py-0 text-gray-300"
+      class="setting-select h-8 min-w-[6rem] max-w-[14rem] !py-0 text-gray-300"
       :aria-label="t('league')"
       @change="saveConfig()"
     >

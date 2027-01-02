@@ -1,10 +1,7 @@
 <template>
-  <div
-    class="border-4 border-gray-900 bg-gray-800 text-gray-200"
-    style="min-width: 20rem; max-width: min(100vw - var(--game-panel), 30rem)"
-  >
-    <div class="flex items-baseline gap-2 bg-gray-900 px-8 py-1">
-      <div class="flex-1 text-center">{{ mapName }}</div>
+  <div :class="$style.card">
+    <div class="flex items-baseline gap-2 px-4 py-2">
+      <h2 class="font-poe-sc flex-1 text-base text-gold-400">{{ mapName }}</h2>
       <div class="ml-8 text-gray-400">{{ t("map_check.profile") }}</div>
       <div class="flex gap-0.5">
         <button
@@ -12,14 +9,33 @@
           :key="profile.text"
           @click="profile.select"
           :class="{ 'border border-gray-600': profile.active }"
+          :aria-pressed="profile.active"
           class="w-6 bg-gray-800"
         >
           {{ profile.text }}
         </button>
       </div>
     </div>
+    <p
+      v-if="mapStats.length"
+      class="border-y border-gray-700 px-4 py-2"
+      role="status"
+    >
+      <span v-if="counts.d" class="mr-3 text-red-400">
+        <i class="fas fa-skull-crossbones" aria-hidden="true" />
+        {{ t("map_check.dangerous", [counts.d]) }}
+      </span>
+      <span v-if="counts.w" class="text-orange-300">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true" />
+        {{ t("map_check.careful", [counts.w]) }}
+      </span>
+      <span v-if="!counts.d && !counts.w" class="text-green-400">
+        <i class="fas fa-check" aria-hidden="true" />
+        {{ t("map_check.nothing_bad") }}
+      </span>
+    </p>
     <FullscreenImage v-if="image" :src="image" style="height: auto" />
-    <div v-if="!mapStats.length" class="px-8 py-2">
+    <div v-if="!mapStats.length" class="px-4 py-2">
       {{ t("map_check.no_mods") }}
     </div>
     <div v-else class="flex flex-col py-2">
@@ -40,6 +56,12 @@
         {{ stat.text }}
       </div>
     </div>
+    <p
+      v-if="mapStats.length"
+      class="border-t border-gray-700 px-4 py-2 text-xs text-gray-400"
+    >
+      {{ t("map_check.click_help") }}
+    </p>
     <div v-if="hasOutdatedTranslation" class="bg-gray-700 px-8 py-2">
       {{ t("map_check.has_outdated") }}
     </div>
@@ -47,11 +69,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ParsedItem } from "@/parser";
-import { prepareMapStats } from "./prepare-map-stats";
-import { type MapCheckConfig, isOutdated } from "./common.js";
+import { prepareMapStats, type PreparedStat } from "./prepare-map-stats";
+import { type MapCheckConfig, decisionOf, isOutdated } from "./common.js";
 
 import MapStatButton from "./MapStatButton.vue";
 import FullscreenImage from "@/web/ui/FullscreenImage.vue";
@@ -76,7 +98,36 @@ const image = computed(() =>
     : props.item.info.map?.screenshot,
 );
 
-const mapStats = computed(() => prepareMapStats(props.item));
+const decisionFor = ({ matcher, ref }: PreparedStat) =>
+  decisionOf(
+    props.config.selectedStats,
+    { matchStr: matcher, ref },
+    props.config.profile,
+  );
+
+const ORDER = "dw";
+const rank = (stat: PreparedStat) => {
+  const place = ORDER.indexOf(decisionFor(stat));
+  return place < 0 ? ORDER.length : place;
+};
+const mapStats = shallowRef<PreparedStat[]>([]);
+// The dangerous ones first. They do not move when the player marks one.
+watch(
+  [() => props.item, () => props.config.profile],
+  () => {
+    mapStats.value = prepareMapStats(props.item).sort(
+      (a, b) => rank(a) - rank(b),
+    );
+  },
+  { immediate: true },
+);
+
+const counts = computed(() => {
+  const all = mapStats.value.map(decisionFor);
+  const count = (decision: string) =>
+    all.filter((other) => other === decision).length;
+  return { d: count("d"), w: count("w") };
+});
 
 const profiles = computed(() => {
   const ROMAN_NUMERALS = ["I", "II", "III"];
@@ -89,3 +140,12 @@ const profiles = computed(() => {
   }));
 });
 </script>
+
+<style lang="postcss" module>
+.card {
+  @apply border border-gray-700 text-gray-200;
+  background: rgb(18 21 24 / 0.96);
+  min-width: 22rem;
+  max-width: min(100vw - var(--game-panel), 30rem);
+}
+</style>

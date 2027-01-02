@@ -88,6 +88,7 @@ export class PoedenApi {
       req.method!,
       `${apiPath}${url.search}`,
       this.key,
+      req.method === "POST" ? await readBody(req) : "",
     );
     const headers: Record<string, string> = {
       "content-type": "application/json",
@@ -141,14 +142,21 @@ export class PoedenApi {
     return howToGetByName(await response.json());
   }
 
-  private async request(method: string, apiPath: string, key: string) {
+  private async request(
+    method: string,
+    apiPath: string,
+    key: string,
+    body = "",
+  ) {
     return await net.fetch(`${BASE_URL}/api/v1/${apiPath}`, {
       method,
       headers: {
         "Authorization": `Bearer ${key}`,
         "User-Agent": `poeden-overlay/${app.getVersion()}`,
         "Accept": "application/json",
+        ...(body && { "Content-Type": "application/json" }),
       },
+      ...(body && { body }),
       credentials: "omit",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

@@ -4,8 +4,13 @@ import type { IncomingHttpHeaders } from "http";
 
 /** PoEden routes the UI can call. */
 const ROUTES: Array<{ method: string; path: RegExp }> = [
-  { method: "GET", path: /^(leagues|prices|services)$/ },
+  { method: "GET", path: /^(leagues|prices|services|requests)$/ },
   { method: "POST", path: /^services\/[\w-]{1,64}\/contact$/ },
+  {
+    method: "POST",
+    path: /^requests\/(sync|[\w-]{1,64}\/(answer|confirm|decline|dismiss|report))$/,
+  },
+  { method: "DELETE", path: /^requests\/mutes$/ },
 ];
 
 export function isAllowedRoute(method: string, apiPath: string): boolean {
@@ -77,4 +82,23 @@ export function isOwnPage(
 export function isSingleWhisper(text: string): boolean {
   // eslint-disable-next-line no-control-regex
   return /^@\S+ [^\u0000-\u001f\u007f\u2028\u2029]{1,480}$/.test(text);
+}
+
+/** One word, as it comes from another player and is typed after `/invite `. */
+export function isCharacterName(text: string): boolean {
+  return /^[\p{L}\p{N}_-]{2,32}$/u.test(text);
+}
+
+/** What the comparison needs from PoB Redux. None of these change the build. */
+const POB_TOOLS = ["get_character", "get_items", "get_stats", "preview_item"];
+
+/** The tool and the port of `<tool>?port=<n>`, or `null` if it is not one of them */
+export function pobTarget(
+  method: string,
+  url: string,
+): { tool: string; port: number } | null {
+  const [, tool, port] = /^(\w+)\?port=(\d{4,5})$/.exec(url) ?? [];
+  if (method !== "POST" || !POB_TOOLS.includes(tool)) return null;
+  const number = Number(port);
+  return number >= 1024 && number <= 65535 ? { tool, port: number } : null;
 }

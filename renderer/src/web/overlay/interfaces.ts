@@ -1,4 +1,5 @@
 import type { ComputedRef, Ref } from "vue";
+import type { OverlayView } from "@ipc/types";
 import type { Widget } from "@/web/overlay/widgets";
 export * from "@/web/overlay/widgets";
 
@@ -7,6 +8,8 @@ export interface WidgetManager {
   size: Ref<{ width: number; height: number }>;
   active: Ref<boolean>;
   isHiddenInGame: Ref<boolean>;
+  /** What is open instead of the panel */
+  view: Ref<OverlayView | null>;
   widgets: ComputedRef<Widget[]>;
   show: (wmId: number) => void;
   hide: (wmId: number) => void;

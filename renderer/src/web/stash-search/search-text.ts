@@ -19,6 +19,8 @@ const mods: {
 export const MAX_LENGTH = 250;
 export const TABLETS = mods.kinds;
 export const WAYSTONES = "Waystone";
+/** What a vendor sells, for the campaign */
+export const VENDOR = "Vendor";
 const MAX_TIER = 16;
 
 export interface StashMod {
@@ -34,7 +36,7 @@ export interface Wish {
 }
 
 export interface Search {
-  /** One of the tablets, or the waystones */
+  /** One of the tablets, the waystones, or the vendors */
   kind: string;
   /** Uses left, or tier of the waystone */
   min: number | null;
@@ -69,16 +71,112 @@ const TABLET_LINES = [
   "Can be used in a personal Map Device to add modifiers to a Map.",
 ];
 
+/** With the highest that they can have by the end of the campaign, or more */
+const VENDOR_MODS: StashMod[] = [
+  { text: "#% increased Movement Speed", max: 35 },
+  { text: "+# to maximum Life", max: 250 },
+  { text: "+# to maximum Energy Shield", max: 150 },
+  { text: "+# to maximum Mana", max: 250 },
+  { text: "+# to Spirit", max: 100 },
+  { text: "+#% to Fire Resistance", max: 45 },
+  { text: "+#% to Cold Resistance", max: 45 },
+  { text: "+#% to Lightning Resistance", max: 45 },
+  { text: "+#% to Chaos Resistance", max: 27 },
+  { text: "+#% to all Elemental Resistances", max: 18 },
+  { text: "+# to Level of all Melee Skills", max: 9 },
+  { text: "+# to Level of all Projectile Skills", max: 9 },
+  { text: "+# to Level of all Spell Skills", max: 9 },
+  { text: "+# to Level of all Minion Skills", max: 9 },
+  { text: "+# to Level of all Fire Spell Skills", max: 9 },
+  { text: "+# to Level of all Cold Spell Skills", max: 9 },
+  { text: "+# to Level of all Lightning Spell Skills", max: 9 },
+  { text: "+# to Level of all Chaos Spell Skills", max: 9 },
+  { text: "+# to Level of all Physical Spell Skills", max: 9 },
+  { text: "#% increased Physical Damage", max: 179 },
+  { text: "Adds # to # Physical Damage" },
+  { text: "Adds # to # Fire Damage" },
+  { text: "Adds # to # Cold Damage" },
+  { text: "Adds # to # Lightning Damage" },
+  { text: "#% increased Spell Damage", max: 220 },
+  { text: "#% increased Attack Speed", max: 30 },
+  { text: "#% increased Cast Speed", max: 60 },
+  { text: "#% increased Rarity of Items found", max: 50 },
+  { text: "+# to Strength", max: 40 },
+  { text: "+# to Dexterity", max: 40 },
+  { text: "+# to Intelligence", max: 40 },
+];
+/** What almost any character looks for */
+export const VENDOR_USUAL = VENDOR_MODS.slice(0, 2)
+  .concat(VENDOR_MODS.slice(5, 8))
+  .map(({ text }) => text);
+/** Other lines of the same items */
+const VENDOR_LINES = [
+  ...VENDOR_MODS.map(({ text }) => text),
+  "+#% to Maximum Fire Resistance",
+  "+#% to Maximum Cold Resistance",
+  "+#% to Maximum Lightning Resistance",
+  "+#% to Fire and Cold Resistances",
+  "+# to Accuracy Rating",
+  "+# to Armour",
+  "+# to Evasion Rating",
+  "+# to all Attributes",
+  "+# to Stun Threshold",
+  "+# to Level of all Skills",
+  "Adds # to # Physical Damage to Attacks",
+  "Adds # to # Fire damage to Attacks",
+  "Adds # to # Cold damage to Attacks",
+  "Adds # to # Lightning damage to Attacks",
+  "#% increased Elemental Damage with Attacks",
+  "#% increased Fire Damage",
+  "#% increased Cold Damage",
+  "#% increased Lightning Damage",
+  "#% increased Chaos Damage",
+  "#% increased Spell Physical Damage",
+  "#% increased Critical Hit Chance",
+  "#% increased Critical Hit Chance for Spells",
+  "#% increased Armour",
+  "#% increased Evasion Rating",
+  "#% increased Energy Shield",
+  "#% increased Mana Regeneration Rate",
+  "#% increased Light Radius",
+  "#% increased Projectile Speed",
+  "#% increased Attribute Requirements",
+  "#% reduced Attribute Requirements",
+  "# Life Regeneration per second",
+  "Gain # Life per Enemy Killed",
+  "Gain # Mana per Enemy Killed",
+  "Leeches #% of Physical Damage as Life",
+  "Leeches #% of Physical Damage as Mana",
+  "Minions deal #% increased Damage",
+  "Minions have #% increased maximum Life",
+  "Physical Damage: #-#",
+  "Fire Damage: #-#",
+  "Attacks per Second: #",
+  "Critical Hit Chance: #%",
+  "Energy Shield: #",
+  "Evasion Rating: #",
+  "Armour: #",
+  "Requires Level #, # Str",
+  "Requires Level #, # Dex, # Int",
+  "Item Level: #",
+];
+
 /** What an item of this kind can have, its own modifiers first */
 export function modsOf(kind: string): StashMod[] {
   if (kind === WAYSTONES) return WAYSTONE_MODS;
+  if (kind === VENDOR) return VENDOR_MODS;
   const own = mods.tablets.filter((mod) => mod.kind === kind);
   return [...own, ...mods.tablets.filter((mod) => !mod.kind)];
 }
 
 export function writeSearch({ kind, min, needsAll, wishes }: Search): string {
   const isWaystone = kind === WAYSTONES;
-  const lines = isWaystone ? WAYSTONE_LINES : TABLET_LINES;
+  const isVendor = kind === VENDOR;
+  const lines = isWaystone
+    ? WAYSTONE_LINES
+    : isVendor
+      ? VENDOR_LINES
+      : TABLET_LINES;
   const max = new Map(modsOf(kind).map((mod) => [mod.text, mod.max]));
   const find = ({ text, isWanted, min: lowest }: Wish) =>
     findLine(text, isWanted ? lowest : null, max.get(text), lines);
@@ -89,8 +187,10 @@ export function writeSearch({ kind, min, needsAll, wishes }: Search): string {
           ? `Tier ${atLeast(Math.min(min, MAX_TIER), MAX_TIER)}\\)`
           : "Waystone \\(",
       ]
-    : [kind];
-  if (!isWaystone && min) terms.push(`^${atLeast(min, 99)} use`);
+    : isVendor
+      ? []
+      : [kind];
+  if (!isWaystone && !isVendor && min) terms.push(`^${atLeast(min, 99)} use`);
   const wanted = wishes.filter((wish) => wish.isWanted).map(find);
   if (needsAll) terms.push(...wanted);
   else if (wanted.length) terms.push(wanted.join("|"));
@@ -133,18 +233,21 @@ function findLine(
   max: number | undefined,
   lines: string[],
 ): string {
-  const key = JSON.stringify([text, min, lines.length]);
+  const key = JSON.stringify([text, min, lines[0]]);
   const known = cache.get(key);
   if (known) return known;
   const [before, after = ""] = text.split("#");
   const hasNumber = text.includes("#");
   const number = min && hasNumber ? atLeast(min, max ?? 999) : null;
   const options = [];
+  const shortest = lines === VENDOR_LINES ? MIN_VENDOR_PART : MIN_PART;
   if (number) {
-    for (const part of partsOf(before)) options.push(`${part}.*${number}`);
-    for (const part of partsOf(after)) options.push(`${number}.*${part}`);
+    for (const part of partsOf(before, shortest))
+      options.push(`${part}.*${number}`);
+    for (const part of partsOf(after, shortest))
+      options.push(`${number}.*${part}`);
   } else {
-    options.push(...partsOf(before), ...partsOf(after));
+    options.push(...partsOf(before, shortest), ...partsOf(after, shortest));
   }
   if (hasNumber) {
     // "# additional Essences" is almost the same as "an additional Essence".
@@ -172,11 +275,13 @@ function findLine(
 
 /** Shorter ones could be in the name of an item. */
 const MIN_PART = 5;
+/** Vendors also have gems, and their descriptions have many more words. */
+const MIN_VENDOR_PART = 9;
 
-function partsOf(text: string): string[] {
+function partsOf(text: string, minimum: number): string[] {
   const parts: string[] = [];
   for (let start = 0; start < text.length; start++) {
-    for (let end = start + MIN_PART; end <= text.length; end++) {
+    for (let end = start + minimum; end <= text.length; end++) {
       const part = text.slice(start, end);
       if (/^ | $|\d/.test(part)) continue;
       // Names of items could have only one letter beside a space.

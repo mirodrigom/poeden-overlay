@@ -131,8 +131,10 @@ export function createExactStatFilters(
       ) {
         filter.disabled = true;
         filter.hidden = "filters.hide_for_map";
+        if (opts.defaultAllSelected) filter.hidden = undefined;
       }
     }
+    if (opts.defaultAllSelected) enableAllFilters(ctx.filters);
     return ctx.filters;
   }
 

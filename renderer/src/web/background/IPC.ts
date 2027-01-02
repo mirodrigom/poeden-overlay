@@ -94,9 +94,41 @@ class HostTransport {
     return await window.fetch(`/trade-site/${path}`, init);
   }
 
+  /** `tool` is one of those in main/src/rules.ts. */
+  async pob(tool: string, port: number, args: object): Promise<Response> {
+    return await window.fetch(`/pob/${tool}?port=${port}`, {
+      method: "POST",
+      body: JSON.stringify(args),
+    });
+  }
+
+  /** What it answers is a `PobAppInfo`; see main/src/pob-app.ts */
+  async pobApp(action?: string, port?: number): Promise<Response> {
+    return action
+      ? await window.fetch(`/pob-app/${action}?port=${port}`, {
+          method: "POST",
+        })
+      : await window.fetch("/pob-app");
+  }
+
+  /** See main/src/host-files/StashHistoryStore.ts */
+  async stashHistory(league: string, init?: RequestInit): Promise<Response> {
+    return await window.fetch(
+      `/stash-history?league=${encodeURIComponent(league)}`,
+      init,
+    );
+  }
+
   /** The window of the app for using the panel without the game */
   get isPanelWindow() {
-    return window.location.hash === "#window";
+    return window.location.hash.startsWith("#window");
+  }
+
+  /** The player chose the comparison in the installer. It is only true once. */
+  takeBuildSetup(): boolean {
+    if (window.location.hash !== "#window-build") return false;
+    window.location.hash = "#window";
+    return true;
   }
 
   get isElectron() {

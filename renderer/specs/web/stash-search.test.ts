@@ -3,7 +3,10 @@ import {
   atLeast,
   modsOf,
   TABLETS,
+  VENDOR,
+  VENDOR_USUAL,
   WAYSTONES,
+  MAX_LENGTH,
   writeSearch,
 } from "@/web/stash-search/search-text";
 
@@ -32,7 +35,7 @@ describe("atLeast", () => {
 });
 
 describe("writeSearch", () => {
-  const kinds = [WAYSTONES, ...TABLETS];
+  const kinds = [WAYSTONES, ...TABLETS, VENDOR];
   const nameOf = (kind: string) =>
     kind === WAYSTONES ? "Waystone (Tier 15)" : kind;
 
@@ -116,5 +119,41 @@ describe("writeSearch", () => {
     expect(waystone(13)).toBe(false);
     expect(waystone(15, "-3% maximum Player Resistances")).toBe(false);
     expect(waystone(15, "Corrupted")).toBe(false);
+  });
+
+  it("finds what a vendor sells, without the other lines of the item", () => {
+    const text = writeSearch({
+      kind: VENDOR,
+      min: null,
+      needsAll: false,
+      wishes: VENDOR_USUAL.map((name) => ({
+        text: name,
+        min: null,
+        isWanted: true,
+      })),
+    });
+    expect(text.length).toBeLessThan(MAX_LENGTH);
+    const plain = [
+      "Rawhide Boots",
+      "Evasion Rating: 11",
+      "Requires Level 12, 20 Dex",
+      "+5% to Maximum Fire Resistance",
+      "+12 to Accuracy Rating",
+      "7 Life Regeneration per second",
+      "Minions have 10% increased maximum Life",
+    ];
+    expect(finds(text, plain)).toBe(false);
+    for (const line of [
+      "10% increased Movement Speed",
+      "+22 to maximum Life",
+      "+9% to Lightning Resistance",
+    ]) {
+      expect(finds(text, [...plain, line]), line).toBe(true);
+    }
+  });
+
+  it("searches for nothing in a vendor if nothing is chosen", () => {
+    const empty = { min: null, needsAll: false, wishes: [] };
+    expect(writeSearch({ kind: VENDOR, ...empty })).toBe("");
   });
 });
