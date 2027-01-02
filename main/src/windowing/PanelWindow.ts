@@ -35,7 +35,8 @@ export class PanelWindow {
     this.url = `${page}#window`;
   }
 
-  open = () => {
+  /** `section` is the one of the settings to start in. */
+  open = (section?: "build") => {
     if (!this.url || this.isQuitting) return;
     if (this.window) {
       if (this.window.isMinimized()) this.window.restore();
@@ -82,6 +83,6 @@ export class PanelWindow {
     window.webContents.setUserAgent(
       window.webContents.getUserAgent().replace(/ Electron\/\S+/, ""),
     );
-    window.loadURL(this.url);
+    window.loadURL(section ? `${this.url}-${section}` : this.url);
   };
 }

@@ -4,6 +4,8 @@ import { roundRoll } from "../price-check/filters/util";
 
 export interface PreparedStat {
   matcher: string;
+  /** Name of the stat in English */
+  ref: string;
   roll?: number;
   type?: string;
 }
@@ -15,6 +17,7 @@ export function prepareMapStats(item: ParsedItem): PreparedStat[] {
 
     const prepared = {
       matcher: translation.string,
+      ref: calc.stat.ref,
       roll: roll && roundRoll(roll.value, translation.dp ?? false),
       type: calc.type,
     };

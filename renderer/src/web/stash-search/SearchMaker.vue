@@ -2,18 +2,21 @@
   <div class="flex flex-1 flex-col gap-2">
     <div class="flex flex-wrap gap-1">
       <button
-        v-for="name in [WAYSTONES, ...TABLETS]"
+        v-for="name in [WAYSTONES, ...TABLETS, VENDOR]"
         :key="name"
         class="btn"
         :class="{ '!bg-gold-400 !text-gray-900': name === search.kind }"
         :aria-pressed="name === search.kind"
         @click="choose(name)"
       >
-        {{ name === WAYSTONES ? t(":waystones") : name.replace(" Tablet", "") }}
+        {{ kindName(name) }}
       </button>
     </div>
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <label class="flex items-center gap-2">
+      <button v-if="isVendor" class="btn" @click="chooseUsual">
+        {{ t(":choose_usual") }}
+      </button>
+      <label v-else class="flex items-center gap-2">
         {{ search.kind === WAYSTONES ? t(":min_tier") : t(":min_uses") }}
         <input
           v-model.number="search.min"
@@ -163,7 +166,9 @@
       <p class="mb-1 text-gray-400" :class="{ 'text-red-400': isTooLong }">
         {{ t(":length", [text.length, MAX_LENGTH]) }}
         <template v-if="isTooLong">{{ t(":too_long") }}</template>
-        <span v-else class="text-gray-500">{{ t(":in_english") }}</span>
+        <span v-else class="text-gray-500">{{
+          isVendor ? t(":vendor_help") : t(":in_english")
+        }}</span>
       </p>
       <p
         class="select-text break-all rounded-sm border border-gray-700 bg-gray-900 px-2 py-1.5 font-mono"
@@ -189,14 +194,14 @@
     >
       <button
         class="btn shrink-0 whitespace-nowrap"
-        :disabled="isTooLong"
+        :disabled="isTooLong || !text"
         @click="$emit('search', text)"
       >
-        {{ t(":search") }}
+        {{ isVendor ? t(":search_vendor") : t(":search") }}
       </button>
       <button
         class="btn shrink-0"
-        :disabled="isTooLong || isSaved"
+        :disabled="isTooLong || isSaved || !text"
         @click="save"
       >
         {{ isSaved ? t(":saved") : t(":save") }}
@@ -243,6 +248,8 @@ import {
   MAX_LENGTH,
   modsOf,
   TABLETS,
+  VENDOR,
+  VENDOR_USUAL,
   WAYSTONES,
   writeSearch,
   type Search,
@@ -262,7 +269,13 @@ const search = reactive<Search>({
   needsAll: false,
   wishes: [],
 });
-const isTablet = computed(() => search.kind !== WAYSTONES);
+const isVendor = computed(() => search.kind === VENDOR);
+const isTablet = computed(() => search.kind !== WAYSTONES && !isVendor.value);
+
+function kindName(kind: string) {
+  if (kind === WAYSTONES) return t(":waystones");
+  return kind === VENDOR ? t(":vendor") : kind.replace(" Tablet", "");
+}
 /** The ones of the most expensive tablets go first. */
 const mods = computed(() => {
   const all = modsOf(search.kind);
@@ -394,6 +407,15 @@ function chooseValuable() {
   Object.assign(search, { needsAll: false, wishes: [...wishes, ...avoided] });
 }
 
+function chooseUsual() {
+  const wishes = VENDOR_USUAL.map((name) => ({
+    text: name,
+    min: null,
+    isWanted: true,
+  }));
+  Object.assign(search, { needsAll: false, wishes });
+}
+
 function choose(kind: string) {
   Object.assign(search, { kind, min: null, wishes: [] });
   filter.value = "";
@@ -420,7 +442,11 @@ function stateOf(mod: StashMod, isWanted: boolean) {
 function save() {
   const wanted = search.wishes.find((wish) => wish.isWanted);
   const what = wanted?.text.replace(/[+-]?#%? ?/g, "").trim();
-  emit("save", [search.kind, what].filter(Boolean).join(": "), text.value);
+  emit(
+    "save",
+    [kindName(search.kind), what].filter(Boolean).join(": "),
+    text.value,
+  );
   isSaved.value = true;
 }
 </script>

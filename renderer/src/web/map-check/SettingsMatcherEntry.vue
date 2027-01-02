@@ -54,8 +54,8 @@ import UiRadio from "@/web/ui/UiRadio.vue";
 import {
   StatMatcher,
   StatTag,
-  decisionHasColor,
   decisionCreate,
+  decisionOf,
   MapCheckStat,
 } from "./common.js";
 
@@ -87,8 +87,7 @@ export default defineComponent({
 
     const decision = computed<string>({
       get() {
-        if (!entry.value) return "-";
-        return entry.value.decision[props.profile - 1];
+        return decisionOf(props.selectedStats, props.matcher, props.profile);
       },
       set(value) {
         const newSet = decisionCreate(
@@ -108,9 +107,9 @@ export default defineComponent({
     });
 
     function remove() {
-      if (entry.value) {
-        decision.value = "---";
-      }
+      // "s" has no color either, and it takes the place of a default one.
+      const isDefault = decisionOf([], props.matcher, props.profile) !== "-";
+      decision.value = isDefault ? "s" : "-";
     }
 
     return {
@@ -118,7 +117,7 @@ export default defineComponent({
       entry,
       decision,
       removable() {
-        return decisionHasColor(entry.value?.decision ?? "---", props.profile);
+        return !["-", "s"].includes(decision.value);
       },
       remove,
       StatTag,

@@ -4,6 +4,9 @@
     <setting-row :label="t(':key_panel')">
       <hotkey-input v-model="app.overlayKey" required class="w-48 py-1" />
     </setting-row>
+    <setting-row :label="t(':key_whispers')" :help="t(':key_whispers_help')">
+      <hotkey-input v-model="whispers.hotkey" class="w-48 py-1" />
+    </setting-row>
     <setting-row :label="t(':key_sheet')">
       <hotkey-input
         v-model="panel.cheatSheetKey"
@@ -104,6 +107,7 @@ import type {
   ExpeditionWidget,
   PanelWidget,
   PriceCheckWidget,
+  WhispersWidget,
 } from "../overlay/widgets";
 import HotkeyInput from "./HotkeyInput.vue";
 import SettingGroup from "./SettingGroup.vue";
@@ -113,6 +117,7 @@ import SettingSwitch from "./SettingSwitch.vue";
 const { t } = useI18nNs("options");
 const app = computed(() => AppConfig());
 const panel = computed(() => AppConfig<PanelWidget>("panel")!);
+const whispers = computed(() => AppConfig<WhispersWidget>("whispers")!);
 const expedition = computed(() => AppConfig<ExpeditionWidget>("expedition")!);
 const price = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
 const itemCheck = computed(() => AppConfig<ItemCheckWidget>("item-check")!);

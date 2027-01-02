@@ -1175,10 +1175,8 @@ function buildMageBloodNotFilter(
     (m) => `${tradeId}|${m.value}`,
   );
 
-  countFilter.value = {
-    min: 1,
-  };
   if (dupCount === 1) {
+    countFilter.value = { min: 1 };
     countFilter.filters.push(
       ...legacyTradeIds.map((id) => ({
         id,
@@ -1188,10 +1186,13 @@ function buildMageBloodNotFilter(
     return countFilter;
   }
   if (dupCount === 2) {
+    // 4 legacies with 2 repeated are always of 2 kinds. At least one of any
+    // kind, as it was before, is true for all of them.
+    countFilter.value = { min: 2, max: 2 };
     countFilter.filters.push(
       ...legacyTradeIds.map((id) => ({
         id,
-        value: { min: 1 },
+        value: { min: 1, max: 3 },
       })),
     );
   }

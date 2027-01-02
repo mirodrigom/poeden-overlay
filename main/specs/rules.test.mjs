@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import {
   isAllowedRoute,
+  isCharacterName,
   isOwnPage,
   isSingleWhisper,
   tradeTarget,
@@ -14,15 +15,35 @@ test("only the PoEden routes the UI needs are reachable", () => {
   assert.ok(isAllowedRoute("GET", "prices"));
   assert.ok(isAllowedRoute("GET", "services"));
   assert.ok(isAllowedRoute("POST", "services/3f2a-1b/contact"));
+  assert.ok(isAllowedRoute("POST", "requests/sync"));
+  assert.ok(isAllowedRoute("POST", "requests/3f2a-1b/answer"));
+  assert.ok(isAllowedRoute("GET", "requests"));
+  assert.ok(isAllowedRoute("POST", "requests/3f2a-1b/confirm"));
+  assert.ok(isAllowedRoute("POST", "requests/3f2a-1b/dismiss"));
+  assert.ok(isAllowedRoute("POST", "requests/3f2a-1b/decline"));
+  assert.ok(isAllowedRoute("POST", "requests/3f2a-1b/report"));
+  assert.ok(isAllowedRoute("DELETE", "requests/mutes"));
   for (const [method, path] of [
     ["POST", "prices"],
     ["GET", "me"],
+    ["POST", "requests/a/b/answer"],
+    ["DELETE", "services/3f2a-1b"],
     ["GET", "../whispers"],
+    ["POST", "whispers/rate"],
     ["POST", "services/../../contact"],
     ["POST", "services/a/b/contact"],
     ["GET", "https://www.pathofexile.com/api/trade2/search"],
   ]) {
     assert.equal(isAllowedRoute(method, path), false, `${method} ${path}`);
+  }
+});
+
+test("an invite takes one character name and nothing else", () => {
+  for (const name of ["Exile", "Ñandú_Uno", "엑자일러"]) {
+    assert.ok(isCharacterName(name), name);
+  }
+  for (const name of ["", "a", "Two Words", "A\n/exit", "@Exile", "/kick"]) {
+    assert.equal(isCharacterName(name), false, JSON.stringify(name));
   }
 });
 

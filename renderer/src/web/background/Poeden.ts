@@ -11,11 +11,27 @@ export class PoedenError extends Error {
   }
 }
 
+const UPDATE_REQUIRED = 426;
+/** Who buys and who sells need the latest version, and PoEden checks it. */
+const isUpdateRequired = shallowRef(false);
+export const useUpdateRequired = () => readonly(isUpdateRequired);
+
+function requireUpdate() {
+  if (isUpdateRequired.value) return;
+  isUpdateRequired.value = true;
+  // So that the button to update is there, without waiting for the next check.
+  Host.sendEvent({
+    name: "CLIENT->MAIN::user-action",
+    payload: { action: "check-for-update" },
+  });
+}
+
 async function unwrap<T>(response: Response): Promise<T> {
   const body = (await response.json().catch(() => null)) as {
     data?: T;
     message?: string;
   } | null;
+  if (response.status === UPDATE_REQUIRED) requireUpdate();
   if (!response.ok || body?.data === undefined) {
     throw new PoedenError(
       response.status,

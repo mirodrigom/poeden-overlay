@@ -16,11 +16,15 @@ import { OverlayVisibility } from "./windowing/OverlayVisibility";
 import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { PoedenApi } from "./poeden";
 import { TradeApi } from "./trade";
+import { PobApi } from "./pob";
+import { PobApp, takeWantedBuild } from "./pob-app";
+import { StashHistoryStore } from "./host-files/StashHistoryStore";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
 import { ExpeditionReader } from "./expedition/ExpeditionReader";
 import { TempleReader } from "./temple/TempleReader";
 import { installLauncher } from "./linux-launcher";
+import { catchListenerErrors } from "./input-hook";
 
 // After an update on Linux, this copy starts while the old one still closes.
 const waitUntil =
@@ -100,6 +104,12 @@ let tray: AppTray;
     const _poedenApi = new PoedenApi(server, logger);
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const _tradeApi = new TradeApi(server, logger);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _pobApi = new PobApi(server, logger);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _pobApp = new PobApp(server, logger);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const _stashHistory = new StashHistoryStore(server, logger);
     const fileWriter = new FileWriter(eventPipe, logger);
     const gameLogWatcher = new GameLogWatcher(eventPipe, logger, fileWriter);
 
@@ -173,6 +183,9 @@ let tray: AppTray;
             fileWriter.restart(cfg.libraryAlpha, cfg.libraryOutputPath);
           },
         );
+        catchListenerErrors(uIOhook, (message) => {
+          logger.write(message);
+        });
         uIOhook.start();
         console.log("uIOhook started");
         const port = await startServer(
@@ -185,7 +198,8 @@ let tray: AppTray;
         overlay.loadAppPage(port);
         tray.serverPort = port;
         panel.setPort(port);
-        if (process.argv.includes(OPEN_PANEL_ARG)) panel.open();
+        if (await takeWantedBuild()) panel.open("build");
+        else if (process.argv.includes(OPEN_PANEL_ARG)) panel.open();
       },
       // fixes(linux): window is black instead of transparent
       process.platform === "linux" ? 1000 : 0,

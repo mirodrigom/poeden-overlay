@@ -30,6 +30,23 @@
         <p v-if="total.missing" class="text-xs text-orange-300">
           {{ t(":missing", [total.missing]) }}
         </p>
+        <p
+          v-if="!isWhole || hasNotSaved"
+          class="text-xs text-orange-300"
+          role="status"
+        >
+          {{ t(":not_saved") }}
+        </p>
+      </div>
+      <div
+        v-if="stash && history.length > 1"
+        class="border-t border-gray-700 px-3 py-2"
+      >
+        <p class="mb-1 flex justify-between gap-2">
+          <span class="text-gray-400">{{ t(":over_time") }}</span>
+          <span>{{ change(sinceFirst) }} div</span>
+        </p>
+        <wealth-chart :points="history" :label="t(':over_time')" is-small />
       </div>
       <min-price-input :value="min" class="border-y border-gray-700 p-2" />
       <p
@@ -67,7 +84,10 @@
               <template v-if="item.count > 1">{{ item.count }}× </template
               >{{ nameOf(item.name) }}
             </span>
-            <currency-amount class="shrink-0" v-bind="show(item.value)" />
+            <span class="flex shrink-0 items-center gap-2">
+              <price-change :percent="entryOf(item.name)?.change7d" />
+              <currency-amount v-bind="show(item.value)" />
+            </span>
           </li>
         </template>
       </ol>
@@ -112,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import type { RitualOnScreen, StashOnScreen } from "@ipc/types";
 import { ITEM_BY_REF } from "@/assets/data";
 import { useLeagues } from "@/web/background/Leagues";
@@ -120,9 +140,18 @@ import { usePoeninja } from "@/web/background/Prices";
 import { useI18nNs } from "@/web/i18n";
 import { toCurrency } from "../expedition/remnants";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
+import { change } from "../wealth/format";
+import {
+  loadHistory,
+  readingsOf,
+  saveReading,
+  wealthPoints,
+} from "../wealth/history";
+import WealthChart from "../wealth/WealthChart.vue";
 import MinPriceInput from "./MinPriceInput.vue";
+import PriceChange from "./PriceChange.vue";
 import { priceItems, rankItems, sumUp, type MinPrice } from "./prices";
-import { forgetTabs, tabsOf } from "./stash-tabs";
+import { forgetTabs, tabName, tabsOf } from "./stash-tabs";
 
 const NO_BOX = { x: 0, y: 0, width: 0, height: 0 };
 const SHORT_LIST = 6;
@@ -138,7 +167,8 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18nNs("screen_prices");
-const { findPriceByQuery, findUniquePrice, divineRates } = usePoeninja();
+const { findPriceByQuery, findUniquePrice, divineRates, initialLoading } =
+  usePoeninja();
 const leagues = useLeagues();
 const league = computed(() => leagues.selectedId.value ?? "");
 
@@ -153,13 +183,13 @@ function priceOf({ name, isUnique, options }: Item): number | undefined {
     const values = priceOptions(options ?? []).map(({ value }) => value ?? 0);
     return Math.max(0, ...values) || undefined;
   }
-  if (isUnique) return findUniquePrice(name);
-  return (
-    findPriceByQuery({ ns: "ITEM", name }) ??
-    findPriceByQuery({ ns: "ITEM", name, variant: "Normal" }) ??
-    findPriceByQuery({ ns: "GEM", name })
-  )?.primaryValue;
+  return isUnique ? findUniquePrice(name) : entryOf(name)?.primaryValue;
 }
+
+const entryOf = (name: string) =>
+  findPriceByQuery({ ns: "ITEM", name }) ??
+  findPriceByQuery({ ns: "ITEM", name, variant: "Normal" }) ??
+  findPriceByQuery({ ns: "GEM", name });
 
 const priceOptions = (names: string[]) =>
   names
@@ -184,6 +214,34 @@ const unknown = computed(
   () => priced.value.filter(({ value }) => value === null).length,
 );
 const total = computed(() => sumUp(priced.value));
+
+/** A total without some of the stacks would look like a loss. */
+const isWhole = computed(
+  () =>
+    !!props.stash &&
+    !props.stash.isPartlyHidden &&
+    props.stash.items.every(({ count }) => count !== null),
+);
+const history = computed(() => wealthPoints(readingsOf(league.value)));
+const sinceFirst = computed(
+  () => (history.value.at(-1)?.value ?? 0) - (history.value[0]?.value ?? 0),
+);
+const hasNotSaved = shallowRef(false);
+watch(
+  [() => props.stash, league, () => total.value.value, () => initialLoading()],
+  async ([stash, id, value, isLoading], [lastStash]) => {
+    if (!stash || !id) return;
+    try {
+      if (isWhole.value && value && !isLoading) {
+        await saveReading(id, { at: Date.now(), tab: stash.tab, value });
+      } else if (stash !== lastStash) await loadHistory(id);
+      hasNotSaved.value = false;
+    } catch {
+      hasNotSaved.value = true;
+    }
+  },
+  { immediate: true },
+);
 
 const tags = computed(() => {
   const highest = priced.value
@@ -217,19 +275,6 @@ const hasMarked = computed(() => tags.value.some(({ isBest }) => isBest));
 const title = computed(() =>
   props.stash ? tabName(props.stash.tab) : t(":ritual"),
 );
-
-/** Those of the runes are several tabs inside of one. */
-function tabName(tab: string) {
-  const [, part] = /^Socketable (.+)$/.exec(tab) ?? [];
-  if (!part) return tab;
-  const names: Record<string, string> = {
-    "Runen": "Runes",
-    "Runen 2": "Runes 2",
-    "Idole": "Idols",
-    "5": "Socketables",
-  };
-  return names[part] ?? part;
-}
 
 const tabs = computed(() =>
   tabsOf(league.value).map(({ tab, items }) => ({

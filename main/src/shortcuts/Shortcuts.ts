@@ -9,7 +9,7 @@ import {
   type GameInput,
 } from "./text-box";
 import { WaylandInput } from "./WaylandInput";
-import { isSingleWhisper } from "../rules";
+import { isCharacterName, isSingleWhisper } from "../rules";
 import { WidgetAreaTracker } from "../windowing/WidgetAreaTracker";
 import { HostClipboard } from "./HostClipboard";
 import { OcrWorker } from "../vision/link-main";
@@ -92,6 +92,13 @@ export class Shortcuts {
       } else if (e.action === "write-whisper" && isSingleWhisper(e.text)) {
         this.typeInGame(async (input) => {
           await typeInChat(e.text, false, input);
+        });
+      } else if (
+        e.action === "invite-player" &&
+        isCharacterName(e.character)
+      ) {
+        this.typeInGame(async (input) => {
+          await typeInChat(`/invite ${e.character}`, true, input);
         });
       }
     });
@@ -237,6 +244,8 @@ export class Shortcuts {
       });
     } else if (action?.type === "read-screen") {
       await this.expedition.read();
+    } else if (action?.type === "toggle-overlay") {
+      this.overlay.toggleActiveState(action.view);
     }
   }
 
@@ -310,7 +319,14 @@ export class Shortcuts {
     this.actions = actions.filter(
       (action) =>
         !duplicates.has(action.shortcut) ||
-        action.action.type === "toggle-overlay",
+        (action.action.type === "toggle-overlay" && !action.action.view),
+    );
+    this.overlay.setViewKeys(
+      this.actions.flatMap(({ shortcut, action }) =>
+        action.type === "toggle-overlay" && action.view
+          ? [[shortcut, action.view] as const]
+          : [],
+      ),
     );
     this.overlay.setGameKeys(
       this.actions
@@ -320,6 +336,8 @@ export class Shortcuts {
             "paste-in-chat",
             "stash-search",
             "read-screen",
+            // The one of the panel is registered apart.
+            "toggle-overlay",
           ].includes(action.type),
         )
         .map(({ shortcut }) => shortcut),
@@ -359,7 +377,7 @@ export class Shortcuts {
 
           if (entry.action.type === "toggle-overlay") {
             this.areaTracker.removeListeners();
-            this.overlay.toggleActiveState();
+            this.overlay.toggleActiveState(entry.action.view);
           } else if (entry.action.type === "paste-in-chat") {
             const { text, send } = entry.action;
             this.typeInGame(async (input) => {

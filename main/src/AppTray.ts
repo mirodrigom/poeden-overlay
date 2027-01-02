@@ -32,7 +32,9 @@ export class AppTray {
 
     this.tray = new Tray(trayImage);
     this.tray.setToolTip(`PoEden Overlay v${app.getVersion()}`);
-    this.tray.on("click", this.panel.open);
+    this.tray.on("click", () => {
+      this.panel.open();
+    });
     this.rebuildMenu();
 
     server.onEventAnyClient("CLIENT->MAIN::user-action", ({ action }) => {
@@ -82,7 +84,9 @@ export class AppTray {
         : []),
       {
         label: "Open PoEden",
-        click: this.panel.open,
+        click: () => {
+          this.panel.open();
+        },
       },
       {
         label: "Open in Browser",

@@ -76,6 +76,11 @@ export interface PriceCheckWidget extends Widget {
 
 export type ServicesWidget = Widget;
 
+export interface WhispersWidget extends Widget {
+  /** Opens it without the panel */
+  hotkey: string | null;
+}
+
 export type TempleWidget = Widget;
 
 export interface ExpeditionWidget extends Widget {

@@ -8,10 +8,12 @@ export type SettingsSection =
   | "keys"
   | "prices"
   | "waystones"
+  | "build"
   | "searches"
   | "chat"
   | "library"
   | "advanced"
+  | "report"
   | "about";
 
 export const SETTINGS_SECTIONS: Array<{ id: SettingsSection; icon: string }> = [
@@ -20,10 +22,12 @@ export const SETTINGS_SECTIONS: Array<{ id: SettingsSection; icon: string }> = [
   { id: "keys", icon: "fa-keyboard" },
   { id: "prices", icon: "fa-coins" },
   { id: "waystones", icon: "fa-map" },
+  { id: "build", icon: "fa-balance-scale" },
   { id: "searches", icon: "fa-search" },
   { id: "chat", icon: "fa-comment" },
   { id: "library", icon: "fa-book" },
   { id: "advanced", icon: "fa-wrench" },
+  { id: "report", icon: "fa-bug" },
   { id: "about", icon: "fa-info-circle" },
 ];
 

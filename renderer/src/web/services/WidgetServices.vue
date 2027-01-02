@@ -2,6 +2,7 @@
   <div class="flex h-full flex-col gap-3">
     <connect-poeden v-if="account.isDisconnected.value" class="max-w-xl" />
     <template v-else>
+      <update-required />
       <div class="flex flex-wrap items-end border-b border-gray-700">
         <button
           v-for="g in groups"
@@ -24,8 +25,24 @@
           {{ t(`:group_${g.id}`) }}
           <span class="text-gray-500">{{ g.count }}</span>
         </button>
+        <button
+          v-if="requests.isSupported.value"
+          :aria-pressed="tab === 'requests'"
+          :class="[
+            $style.tab,
+            'ml-auto',
+            { [$style.active]: tab === 'requests' },
+          ]"
+          :title="t(':requests_help')"
+          @click="openRequests"
+        >
+          <i class="fas fa-bell h-6 w-6 text-center text-lg leading-6"></i>
+          {{ t(":requests") }}
+          <span v-if="openCount" class="text-gold-400">{{ openCount }}</span>
+        </button>
       </div>
-      <div class="flex gap-2">
+      <request-list v-if="tab === 'requests'" />
+      <div v-if="tab !== 'requests'" class="flex gap-2">
         <input
           v-model="search"
           :placeholder="t(':search')"
@@ -52,11 +69,15 @@
         </button>
       </div>
 
-      <p v-if="error" class="text-red-400" role="alert">{{ error }}</p>
+      <template v-if="tab === 'requests'" />
+      <p v-else-if="error" class="text-red-400" role="alert">{{ error }}</p>
       <p v-else-if="!shown.length" class="text-gray-500" role="status">
         {{ isLoading ? t("Loading...") : t(":empty") }}
       </p>
-      <div class="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div
+        v-if="tab !== 'requests'"
+        class="min-h-0 flex-1 overflow-y-auto pr-1"
+      >
         <section v-for="section in sections" :key="section.id" class="mb-4">
           <h2
             v-if="section.id !== 'popular'"
@@ -125,13 +146,39 @@
                 v-if="isOpen(type)"
                 class="grid grid-cols-2 items-start gap-2 p-2 pt-0"
               >
-                <li v-for="s in type.services" :key="s.id" :class="$style.card">
+                <li
+                  v-for="s in onlineFirst(type.services)"
+                  :key="s.id"
+                  :class="$style.card"
+                >
                   <div class="flex items-center gap-2">
+                    <span
+                      v-if="s.seller.presence"
+                      role="img"
+                      class="h-2 w-2 shrink-0 rounded-full"
+                      :class="PRESENCE_COLORS[s.seller.presence]"
+                      :title="t(`:online_${s.seller.presence}`)"
+                      :aria-label="t(`:online_${s.seller.presence}`)"
+                    ></span>
                     <p
                       class="min-w-0 flex-1 truncate text-xs text-gray-400"
-                      :title="reputation(s)"
+                      :title="isFar(s) ? undefined : reputation(s)"
                     >
-                      {{ reputation(s) }}
+                      <template v-if="s.seller.region"
+                        ><span
+                          :class="{
+                            'font-bold text-red-400': isFar(s),
+                            'font-bold text-green-400':
+                              s.seller.region === myRegion,
+                          }"
+                          :title="
+                            isFar(s)
+                              ? t(':other_region', [s.seller.region, myRegion])
+                              : undefined
+                          "
+                          >{{ s.seller.region }}</span
+                        >, </template
+                      >{{ reputation(s) }}
                     </p>
                     <currency-amount
                       v-if="s.price.amount"
@@ -143,16 +190,24 @@
                       t(s.price.amount === 0 ? ":free" : ":ask_price")
                     }}</span>
                     <button
+                      v-if="actionOf(s)"
                       class="btn shrink-0 py-2"
-                      :disabled="contacting != null"
+                      :disabled="
+                        contacting != null ||
+                        isUpdateRequired ||
+                        actionOf(s) === 'unavailable'
+                      "
+                      :title="
+                        actionOf(s) === 'unavailable'
+                          ? t(':unavailable_help')
+                          : undefined
+                      "
                       @click="contact(s)"
                     >
                       {{
                         contacting === s.id
                           ? t("Loading...")
-                          : canWrite
-                            ? t(":contact")
-                            : t(":show_message")
+                          : t(`:${actionOf(s)}`)
                       }}
                     </button>
                   </div>
@@ -167,7 +222,33 @@
                     <p v-if="contacts[s.id].error" class="text-red-400">
                       {{ contacts[s.id].error }}
                     </p>
-                    <template v-else>
+                    <template
+                      v-else-if="requestOf(s) && !contacts[s.id].written"
+                    >
+                      <p
+                        :class="
+                          requestOf(s)!.state === 'accepted'
+                            ? 'text-green-500'
+                            : 'text-gray-300'
+                        "
+                        role="status"
+                      >
+                        {{
+                          t(
+                            needsWhisper(requestOf(s)!)
+                              ? ":no_answer"
+                              : `:state_${requestOf(s)!.state}`,
+                          )
+                        }}
+                      </p>
+                      <p
+                        v-if="!contacts[s.id].yourCharacter"
+                        class="text-orange-400"
+                      >
+                        {{ t(":your_character_missing") }}
+                      </p>
+                    </template>
+                    <template v-else-if="contacts[s.id].written || !canWrite">
                       <p class="select-all break-words font-sans text-gray-300">
                         {{ contacts[s.id].message }}
                       </p>
@@ -188,7 +269,10 @@
           </ul>
         </section>
       </div>
-      <p v-if="total > services.length" class="text-xs text-gray-500">
+      <p
+        v-if="tab !== 'requests' && total > services.length"
+        class="text-xs text-gray-500"
+      >
         {{ t(":showing", [services.length, total]) }}
       </p>
     </template>
@@ -216,10 +300,11 @@ export default {
 
 <script setup lang="ts">
 import { computed, inject, reactive, shallowRef, watch } from "vue";
+import { useIntervalFn } from "@vueuse/core";
 import { useI18nNs } from "@/web/i18n";
 import { Host } from "@/web/background/IPC";
 import { useLeagues } from "@/web/background/Leagues";
-import { usePoedenAccount } from "@/web/background/Poeden";
+import { usePoedenAccount, useUpdateRequired } from "@/web/background/Poeden";
 import { usePoeninja } from "@/web/background/Prices";
 import { AppConfig } from "../Config";
 import type { WidgetManager } from "../overlay/interfaces";
@@ -228,17 +313,25 @@ import {
   contactSeller,
   fetchServices,
   groupOf,
+  isOffline,
+  onlineFirst,
   popularTypes,
   selectServices,
+  type Contact,
+  type SellerPresence,
   type Service,
   type ServiceGroup,
   type ServiceSort,
   type ServiceType,
 } from "./services";
-import { bySection, lookOf } from "./catalog";
+import { needsWhisper, useServiceRequests } from "./requests";
+import { bySection, contactLabelOf, lookOf } from "./catalog";
 import ServiceIcon from "./ServiceIcon.vue";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
 import ConnectPoeden from "./ConnectPoeden.vue";
+import RequestList from "./RequestList.vue";
+import UpdateRequired from "./UpdateRequired.vue";
+import { useWhispers } from "./whispers";
 
 const props = defineProps<{ config: ServicesWidget }>();
 
@@ -258,6 +351,12 @@ const GROUP_ICONS: Record<ServiceGroup, string> = {
   challenges: "/images/services/challenge-totem.webp",
   other: "/images/panel/nav-trade.webp",
 };
+const PRESENCE_COLORS: Record<SellerPresence, string> = {
+  overlay: "bg-green-500",
+  site: "bg-green-500",
+  today: "bg-red-500",
+  away: "bg-red-500",
+};
 const STALE_MS = 60_000;
 
 const wm = inject<WidgetManager>("wm")!;
@@ -273,14 +372,19 @@ const services = shallowRef<Service[]>([]);
 const total = shallowRef(0);
 const isLoading = shallowRef(false);
 const error = shallowRef("");
-/** Until the player chooses, the most searched if there are any */
-const chosenTab = shallowRef<ServiceGroup | "popular" | null>(null);
+/** Until the player chooses, the most popular if there are any */
+const chosenTab = shallowRef<ServiceGroup | "popular" | "requests" | null>(
+  null,
+);
 const search = shallowRef("");
 const sort = shallowRef<ServiceSort>("price");
 const contacting = shallowRef<string | null>(null);
 const contacts = reactive<
-  Record<string, { message?: string; characterKnown?: boolean; error?: string }>
+  Record<string, Partial<Contact> & { error?: string; written?: boolean }>
 >({});
+const requests = useServiceRequests();
+const isUpdateRequired = useUpdateRequired();
+const whispers = useWhispers();
 let loadedAt = 0;
 let loadId = 0;
 
@@ -288,8 +392,37 @@ const popular = computed(() => popularTypes(byType(services.value)));
 const popularTitles = computed(
   () => new Set(popular.value.map(({ title }) => title)),
 );
+const myRegion = computed(() => requests.data.value?.region);
+const openCount = computed(
+  () => requests.data.value?.received.filter((r) => !r.answer).length ?? 0,
+);
+function openRequests() {
+  chosenTab.value = "requests";
+  requests.sync();
+}
+/** Only the ones that the seller gets in the game */
+const requestOf = ({ id }: Service) =>
+  contacts[id]?.sellerPresence === "overlay"
+    ? requests.data.value?.sent.find(
+        (request) => request.id === contacts[id].whisperId,
+      )
+    : undefined;
+/** One way at a time: the whisper comes back only if nobody answers. */
+function actionOf(service: Service) {
+  const contact = contactLabelOf(service);
+  const whisper = canWrite ? contact : "show_message";
+  if (contacts[service.id]?.sellerPresence !== "overlay") {
+    if (service.seller.presence === "overlay") return contact;
+    // Who already has the message can still use it.
+    const isKnown = contacts[service.id]?.message != null;
+    return isOffline(service) && !isKnown ? "unavailable" : whisper;
+  }
+  const request = requestOf(service);
+  return !request || needsWhisper(request) ? "ask_whisper" : null;
+}
 const tab = computed(() => {
   const chosen = chosenTab.value ?? "popular";
+  if (chosen === "requests" && !requests.isSupported.value) return "all";
   return chosen === "popular" && !popular.value.length ? "all" : chosen;
 });
 
@@ -309,7 +442,8 @@ const groups = computed(() => [
 const shown = computed(() => {
   const isPopular = tab.value === "popular";
   const selected = selectServices(services.value, {
-    group: tab.value === "popular" ? "all" : tab.value,
+    group:
+      tab.value === "popular" || tab.value === "requests" ? "all" : tab.value,
     search: search.value,
     sort: sort.value,
     rates: divineRates.value,
@@ -391,19 +525,31 @@ watch(
   { immediate: true },
 );
 
+/** So that a seller who comes back can be contacted without closing the panel */
+useIntervalFn(() => {
+  if (props.config.wmWants === "show" && wm.active.value && !isLoading.value)
+    load();
+}, STALE_MS);
+
 /** One click writes one message, and the player is who sends it. */
 async function contact(service: Service) {
   const known = contacts[service.id]?.message;
   if (known) {
-    write(known);
+    write(service.id, known);
     return;
   }
   contacting.value = service.id;
   try {
     const res = await contactSeller(service.id);
     contacts[service.id] = res;
+    // Waits for it, so that the button does not change twice.
+    await requests.sync();
+    whispers.load();
+    // It is already on their screen, so the whisper can wait.
+    if (res.sellerPresence === "overlay") return;
     // If the player went back to the game meanwhile, do not type over it.
-    if (wm.active.value && props.config.wmWants === "show") write(res.message);
+    if (wm.active.value && props.config.wmWants === "show")
+      write(service.id, res.message);
   } catch (e) {
     contacts[service.id] = { error: (e as Error).message };
   } finally {
@@ -411,20 +557,24 @@ async function contact(service: Service) {
   }
 }
 
-function write(text: string) {
+function write(id: string, text: string) {
   if (!canWrite) return;
+  contacts[id].written = true;
   Host.sendEvent({
     name: "CLIENT->MAIN::user-action",
     payload: { action: "write-whisper", text },
   });
 }
 
+/** Playing together can have more lag. */
+const isFar = ({ seller }: Service) =>
+  Boolean(seller.region && myRegion.value && seller.region !== myRegion.value);
+
 function reputation({ seller, mapOwner }: Service) {
   return [
     seller.vouches
       ? t(":vouches", [seller.positive, seller.negative])
       : t(":no_vouches"),
-    seller.region,
     mapOwner && t(`:map_${mapOwner}`),
   ]
     .filter(Boolean)

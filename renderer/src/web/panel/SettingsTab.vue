@@ -34,11 +34,13 @@ import { useAutoSave } from "../settings/save";
 import AboutSettings from "../settings/AboutSettings.vue";
 import AccountSettings from "../settings/AccountSettings.vue";
 import AdvancedSettings from "../settings/AdvancedSettings.vue";
+import BuildSettings from "../settings/BuildSettings.vue";
 import ChatSettings from "../settings/ChatSettings.vue";
 import KeySettings from "../settings/KeySettings.vue";
 import LibrarySettings from "../settings/LibrarySettings.vue";
 import LookSettings from "../settings/LookSettings.vue";
 import PriceSettings from "../settings/PriceSettings.vue";
+import ReportSettings from "../settings/ReportSettings.vue";
 import SearchSettings from "../settings/SearchSettings.vue";
 import WaystoneSettings from "../settings/WaystoneSettings.vue";
 
@@ -48,10 +50,12 @@ const PAGES: Record<SettingsSection, Component> = {
   keys: KeySettings,
   prices: PriceSettings,
   waystones: WaystoneSettings,
+  build: BuildSettings,
   searches: SearchSettings,
   chat: ChatSettings,
   library: LibrarySettings,
   advanced: AdvancedSettings,
+  report: ReportSettings,
   about: AboutSettings,
 };
 
@@ -63,7 +67,7 @@ const sections = computed(() => {
   const hasLibrary = enableAlphas && alphas.includes("library");
   return SETTINGS_SECTIONS.filter(({ id }) => {
     if (id === "library") return hasLibrary;
-    return id !== "waystones" || game === "poe2";
+    return !["waystones", "build"].includes(id) || game === "poe2";
   });
 });
 const section = computed(() =>

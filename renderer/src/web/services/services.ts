@@ -2,6 +2,12 @@ import { poeden } from "@/web/background/Poeden";
 import type { Game } from "@/web/Config";
 import { lookOf } from "./catalog";
 
+/**
+ * `overlay`: has it open and gets the request in the game. `site`: has PoEden
+ * open. The others are offline, and cannot be contacted.
+ */
+export type SellerPresence = "overlay" | "site" | "today" | "away";
+
 export interface Service {
   id: string;
   category: string;
@@ -12,9 +18,11 @@ export interface Service {
     currency: "chaos" | "divine" | "exalted";
   };
   mapOwner: "seller" | "buyer" | null;
-  /** Players who contacted anyone for this service in the last 30 days */
+  /** Players who closed a deal for this service in the last 30 days */
   contacts?: number;
   seller: {
+    /** Missing in old answers of PoEden */
+    presence?: SellerPresence;
     region: string | null;
     vouches: number;
     positive: number;
@@ -53,8 +61,33 @@ export async function fetchServices(
   return { services: [...services.values()], total };
 }
 
+export interface Contact {
+  message: string;
+  characterKnown: boolean;
+  /** These are missing in old answers of PoEden. */
+  whisperId?: string;
+  sellerPresence?: SellerPresence;
+  /** Who the seller invites */
+  yourCharacter?: string | null;
+}
+
+/** An old answer of PoEden does not say it, and does not stop anyone. */
+export const isOffline = ({ seller }: Service) =>
+  seller.presence === "today" || seller.presence === "away";
+const isOnline = ({ seller }: Service) =>
+  seller.presence === "overlay" || seller.presence === "site";
+
+/** The sellers that can answer now, before the others. Keeps the order. */
+export function onlineFirst(services: readonly Service[]): Service[] {
+  return [
+    ...services.filter(isOnline),
+    ...services.filter((service) => !isOnline(service)),
+  ];
+}
+
+/** Also sends the request to the overlay of the seller. */
 export async function contactSeller(id: string) {
-  return await poeden<{ message: string; characterKnown: boolean }>(
+  return await poeden<Contact>(
     `services/${id}/contact`,
     {},
     { method: "POST" },
@@ -96,7 +129,7 @@ const MAX_POPULAR = 8;
 /** One curious player does not make a service popular. */
 const MIN_CONTACTS = 2;
 
-/** The most searched first */
+/** The ones with more deals first */
 export function popularTypes(types: readonly ServiceType[]): ServiceType[] {
   return types
     .filter(({ contacts }) => contacts >= MIN_CONTACTS)

@@ -439,10 +439,12 @@ export function _resolveTranslation(
 
   if (resolve.strat === "select") {
     const test = resolve.test.filter((_, index) => mapping[index]);
-    // give priority to exact match
+    // give priority to exact match; "Overseer Tablet" is a name, not a category
     let idx = test.findIndex(
       (expected) =>
-        expected !== null && testItemCategory(itemCategory ?? null, expected),
+        expected !== null &&
+        (refName === expected ||
+          testItemCategory(itemCategory ?? null, expected)),
     );
     // fallback to rarity
     if (idx === -1) {

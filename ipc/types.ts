@@ -46,6 +46,8 @@ export interface ShortcutAction {
       }
     | {
         type: "toggle-overlay";
+        /** Without it, the panel */
+        view?: OverlayView;
       }
     | {
         type: "paste-in-chat";
@@ -81,6 +83,20 @@ export type UpdateInfo =
       checkedAt: number;
     };
 
+/** PoB Redux on this computer; see main/src/pob-app.ts */
+export interface PobAppInfo {
+  step: "idle" | "looking" | "downloading" | "installing" | "failed";
+  /** Otherwise the player has to get it from its page. */
+  canInstall: boolean;
+  isInstalled: boolean;
+  /** It is open, but without the connection, which it only opens at the start */
+  needsRestart: boolean;
+  /** Of the download */
+  percent: number;
+  /** The last version, after looking for it. `size` is in bytes. */
+  found: { version: string; size: number } | null;
+}
+
 export interface HostState {
   contents: string | null;
   version: string;
@@ -96,6 +112,7 @@ export type IpcEvent =
   | IpcVisibility
   | IpcFocusGame
   | IpcOverlayRenderState
+  | IpcPinned
   | IpcHideExclusiveWidget
   | IpcTrackArea
   | IpcReadTemple
@@ -124,12 +141,17 @@ export type IpcEventPayload<
 
 type IpcOverlayAttached = Event<"MAIN->OVERLAY::overlay-attached">;
 
+/** What a key of its own opens, without the panel */
+export type OverlayView = "whispers";
+
 type IpcFocusChange = Event<
   "MAIN->OVERLAY::focus-change",
   {
     game: boolean;
     overlay: boolean;
     usingHotkey: boolean;
+    /** Shown alone, without the panel */
+    view: OverlayView | null;
     /** On Wayland nothing can be drawn over the game while playing */
     isHiddenInGame: boolean;
   }
@@ -150,6 +172,9 @@ type IpcOverlayRenderState = Event<
     shouldShow: boolean;
   }
 >;
+
+/** The player wants something to stay visible while playing. */
+type IpcPinned = Event<"OVERLAY->MAIN::pinned", { hasPinned: boolean }>;
 
 type IpcHideExclusiveWidget = Event<"MAIN->OVERLAY::hide-exclusive-widget">;
 
@@ -369,6 +394,11 @@ type IpcUserAction = Event<
       // Left unsent in the chat box: the player reviews it and presses Enter.
       action: "write-whisper";
       text: string;
+    }
+  | {
+      // Sent at once: the player accepted the request of this character.
+      action: "invite-player";
+      character: string;
     }
 >;
 

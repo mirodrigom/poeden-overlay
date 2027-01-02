@@ -17,7 +17,12 @@
 <script setup lang="ts">
 import { computed, useCssModule } from "vue";
 import { PreparedStat } from "./prepare-map-stats";
-import { nextDecision, decisionCreate, type MapCheckConfig } from "./common.js";
+import {
+  nextDecision,
+  decisionCreate,
+  decisionOf,
+  type MapCheckConfig,
+} from "./common.js";
 
 import ItemModifierText from "../ui/ItemModifierText.vue";
 
@@ -36,8 +41,11 @@ const entry = computed(() =>
 
 const decision = computed<string>({
   get() {
-    if (!entry.value) return "-";
-    return entry.value.decision[props.config.profile - 1];
+    return decisionOf(
+      props.config.selectedStats,
+      { matchStr: props.stat.matcher, ref: props.stat.ref },
+      props.config.profile,
+    );
   },
   set(value) {
     const newSet = decisionCreate(
@@ -88,11 +96,11 @@ function handleClick() {
 
 <style lang="postcss" module>
 .cycleBtn {
-  @apply p-2;
+  @apply px-2 py-1.5;
   display: flex;
   align-items: center;
   @apply gap-x-2;
-  line-height: 1;
+  line-height: 1.25;
   text-align: left;
   overflow: hidden;
   flex: 1;

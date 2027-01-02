@@ -10,51 +10,49 @@
     ]"
     :style="{ '--x': `${config.anchor.x}%`, '--y': `${config.anchor.y}%` }"
     aria-label="PoEden"
+    data-clickable-in-game
   >
     <div :class="$style.background"></div>
-    <header :class="$style.header" @mousedown="startMove">
-      <img
-        src="/images/poeden.png"
-        alt="PoEden"
-        class="h-10 w-auto"
-        draggable="false"
-      />
-      <game-choice />
-      <div class="ml-auto flex shrink-0 items-center gap-5">
-        <span
-          v-for="rate in rates"
-          :key="rate.currency"
-          class="flex items-center gap-1.5"
-        >
-          <currency-amount :amount="1" currency="divine" />
-          <span class="text-gray-500">=</span>
-          <currency-amount :amount="rate.amount" :currency="rate.currency" />
-        </span>
-        <span v-if="Host.version.value" class="text-gray-500"
-          >v{{ Host.version.value }}</span
-        >
-        <div v-if="Host.isElectron" class="flex gap-1" @mousedown.stop>
-          <button
-            v-if="!wm.isHiddenInGame.value"
-            :class="[$style.action, { [$style.on]: isPinned }]"
-            :aria-pressed="isPinned"
-            :aria-label="t(':pin')"
-            :title="t(':pin')"
-            @click="togglePin"
+    <div :class="$style.top">
+      <header :class="$style.header" @mousedown="startMove">
+        <img
+          src="/images/poeden.png"
+          alt="PoEden"
+          class="h-10 w-auto"
+          draggable="false"
+        />
+        <game-choice />
+        <div class="ml-auto flex shrink-0 items-center gap-5">
+          <span v-for="rate in rates" :key="rate.currency" :class="$style.rate">
+            <currency-amount :amount="1" currency="divine" />
+            <span class="text-gray-500">=</span>
+            <currency-amount :amount="rate.amount" :currency="rate.currency" />
+          </span>
+          <span v-if="Host.version.value" :class="$style.version"
+            >v{{ Host.version.value }}</span
           >
-            <i class="fas fa-thumbtack"></i>
-          </button>
-          <button
-            :class="$style.action"
-            :aria-label="t(':close')"
-            :title="t(':close')"
-            @click="close"
-          >
-            <i class="fas fa-times"></i>
-          </button>
+          <div v-if="Host.isElectron" class="flex gap-1" @mousedown.stop>
+            <button
+              :class="[$style.action, { [$style.on]: isPinned }]"
+              :aria-pressed="isPinned"
+              :aria-label="t(':pin')"
+              :title="t(':pin')"
+              @click="togglePin"
+            >
+              <i class="fas fa-thumbtack"></i>
+            </button>
+            <button
+              :class="$style.action"
+              :aria-label="t(':close')"
+              :title="t(':close')"
+              @click="close"
+            >
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
     <restart-notice />
     <update-notice />
     <fullscreen-tip />
@@ -68,7 +66,7 @@
           :aria-current="tab === item.id ? 'page' : undefined"
           @click="config.tab = item.id"
         >
-          <img :src="item.icon" alt="" class="h-11 w-11 object-contain" />
+          <img :src="item.icon" alt="" :class="$style.icon" />
           {{ t(`:tab_${item.id}`) }}
         </button>
       </nav>
@@ -82,9 +80,16 @@
           :config="widget"
         />
         <search-tab v-show="tab === 'search'" />
+        <wealth-tab v-if="tab === 'wealth'" />
         <cheat-sheets-tab v-if="tab === 'sheets'" :config="config" />
+        <links-tab v-if="tab === 'links'" />
         <settings-tab v-if="tab === 'settings'" :config="config" />
       </main>
+      <!-- There is no room around a window of its own. -->
+      <whisper-sidebar
+        v-if="Host.isPanelWindow"
+        class="border-l border-gray-700 p-3"
+      />
     </div>
   </section>
 </template>
@@ -121,6 +126,7 @@ import { AppConfig } from "../Config";
 import type { WidgetManager } from "../overlay/interfaces";
 import { registry } from "../overlay/widget-registry";
 import CurrencyAmount from "../ui/CurrencyAmount.vue";
+import { openSettings } from "../settings/sections";
 import { PANEL_TABS, syncHostedWidgets, tabOf } from "./tabs";
 import CheatSheetsTab from "./CheatSheetsTab.vue";
 import FullscreenTip from "./FullscreenTip.vue";
@@ -128,6 +134,9 @@ import GameChoice from "./GameChoice.vue";
 import RestartNotice from "./RestartNotice.vue";
 import SearchTab from "./SearchTab.vue";
 import SettingsTab from "./SettingsTab.vue";
+import LinksTab from "../links/LinksTab.vue";
+import WhisperSidebar from "../services/WhisperSidebar.vue";
+import WealthTab from "../wealth/WealthTab.vue";
 import UpdateNotice from "./UpdateNotice.vue";
 
 const props = defineProps<{ config: PanelWidget }>();
@@ -158,6 +167,7 @@ const single = computed(() =>
 watch([tab, wm.widgets], () => syncHostedWidgets(wm.widgets.value, tab.value), {
   immediate: true,
 });
+if (Host.takeBuildSetup()) openSettings(wm, "build");
 // It opens and closes together with the overlay.
 nextTick(() => {
   props.config.wmWants = "show";
@@ -186,7 +196,10 @@ const isPinned = computed(
 function togglePin() {
   wm.setFlag(props.config.wmId, "invisible-on-blur", isPinned.value);
 }
-function close() {
+/** What is pinned stays over the game, so closing it takes the pin away. */
+async function close() {
+  wm.setFlag(props.config.wmId, "invisible-on-blur", true);
+  await nextTick();
   Host.sendEvent({ name: "OVERLAY->MAIN::focus-game", payload: undefined });
 }
 
@@ -264,6 +277,33 @@ function startMove(e: MouseEvent) {
   @apply relative flex h-14 shrink-0 cursor-move select-none items-center gap-3 border-b border-gray-700 px-4;
 }
 
+/* What does not fit goes away, from the least to the most useful. */
+.top {
+  @apply relative shrink-0;
+  container: top / inline-size;
+}
+
+.rate {
+  @apply flex items-center gap-1.5;
+}
+
+.version {
+  @apply text-gray-500;
+}
+
+@container top (max-width: 57rem) {
+  .version,
+  .rate:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+@container top (max-width: 40rem) {
+  .rate {
+    display: none;
+  }
+}
+
 .action {
   @apply h-8 w-8 rounded-sm text-gray-500;
 
@@ -278,6 +318,7 @@ function startMove(e: MouseEvent) {
 
 .rail {
   @apply flex w-24 shrink-0 flex-col overflow-y-auto border-r border-gray-700;
+  container: rail / size;
 }
 
 .tab {
@@ -289,6 +330,21 @@ function startMove(e: MouseEvent) {
 
   &.on {
     @apply border-gold-400 bg-gold-700/30 text-gold-400;
+  }
+}
+
+.icon {
+  @apply h-11 w-11 object-contain;
+}
+
+/* A small game window: more tabs without scrolling */
+@container rail (max-height: 34rem) {
+  .tab {
+    @apply h-14 gap-0 text-sm;
+  }
+
+  .icon {
+    @apply h-8 w-8;
   }
 }
 </style>

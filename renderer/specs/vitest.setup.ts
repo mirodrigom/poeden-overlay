@@ -118,6 +118,7 @@ export const defaultConfigMock = (overrides: Partial<Config> = {}) => {
     commands: [],
     clientLog: null,
     windowTitle: "Test Window",
+    requests: { quiet: false, sound: false },
     logKeys: false,
     accountName: "TestAccount",
     stashScroll: false,

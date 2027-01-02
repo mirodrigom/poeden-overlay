@@ -210,6 +210,9 @@ function readBody(buf: Buffer, signature: string): DBusValue[] {
         return uint32() | 0;
       case "b":
         return uint32() !== 0;
+      case "x":
+        pos = align(pos, 8) + 8;
+        return Number(buf.readBigInt64LE(pos - 8));
       case "v":
         return one(text(buf[pos++]));
       case "(":
@@ -313,7 +316,7 @@ export class DBusConnection {
   /** Unique name of this connection, where scripts send their calls. */
   name = "";
   onCall: (message: DBusMessage) => void = () => {};
-  /** Only the ones sent to this connection */
+  /** The ones sent to this connection, or that it asked for with `AddMatch` */
   onSignal: (message: DBusMessage) => void = () => {};
   onClose: () => void = () => {};
 

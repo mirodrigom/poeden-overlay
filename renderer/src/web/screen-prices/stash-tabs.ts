@@ -22,3 +22,16 @@ export function forgetTabs(league: string) {
 export const tabsOf = (league: string): StashOnScreen[] => [
   ...(tabs.value.get(league)?.values() ?? []),
 ];
+
+/** Those of the runes are several tabs inside of one. */
+export function tabName(tab: string) {
+  const [, part] = /^Socketable (.+)$/.exec(tab) ?? [];
+  if (!part) return tab;
+  const names: Record<string, string> = {
+    "Runen": "Runes",
+    "Runen 2": "Runes 2",
+    "Idole": "Idols",
+    "5": "Socketables",
+  };
+  return names[part] ?? part;
+}

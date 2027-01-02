@@ -41,7 +41,11 @@ const prices = {
     price('Chaos Orb', 1 / RATES.chaos, 1),
     price('Vaal Orb', 0.01, 0),
     price('Orb of Chance', 0.03, 2),
-    price('Orb of Alchemy', 0.004, 0)
+    price('Orb of Alchemy', 0.004, 0),
+    price('Orb of Annulment', 0.8, 6),
+    price('Perfect Exalted Orb', 2.1, -4),
+    price('Omen of Light', 9.5, 11),
+    price('Omen of Whittling', 3.2, 5)
   ],
   essences: [
     price('Greater Essence of Command', 0.004, 1),
@@ -71,6 +75,10 @@ const prices = {
   ],
   uniqueArmours: [
     price('The Eternal Spark', 0.35, 12, { baseType: 'Crystal Focus' })
+  ],
+  uniqueAccessories: [
+    price("Uhtred's Omen", 0.9, 2, { baseType: 'Stellar Amulet' }),
+    price("Kaom's Madness", 1.6, -3, { baseType: 'Ring' })
   ]
 }
 
@@ -82,7 +90,7 @@ const service = (title, category, amount, currency, contacts, seller, descriptio
   price: { amount, currency },
   mapOwner,
   contacts,
-  seller: { region: seller[0], vouches: seller[1], positive: seller[1], negative: seller[2] },
+  seller: { region: seller[0], presence: seller[1] % 11 ? (seller[1] % 2 ? 'site' : 'overlay') : 'today', vouches: seller[1], positive: seller[1], negative: seller[2] },
   postedAt: Date.now() - 3_600_000
 })
 
@@ -158,6 +166,105 @@ Adds 9(6-9) to 13(10-15) Cold Damage
 15% increased Light Radius
 `
 
+export const RING = `Item Class: Rings
+Rarity: Rare
+Blood Coil
+Sapphire Ring
+--------
+Requires: Level 40
+--------
+Item Level: 75
+--------
+{ Implicit Modifier — Elemental, Cold, Resistance }
++28(20-30)% to Cold Resistance (implicit)
+--------
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++95(85-99) to maximum Life
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++14(11-15)% to Fire Resistance
+`
+
+export const WAYSTONE = `Item Class: Waystones
+Rarity: Rare
+Blighted Journey
+Waystone (Tier 15)
+--------
+Item Level: 79
+--------
+{ Prefix Modifier "A" (Tier: 1) }
+Monsters have 50% increased Stun Buildup
+{ Prefix Modifier "A" (Tier: 1) }
+Monster Damage Penetrates 15% Elemental Resistances
+{ Prefix Modifier "A" (Tier: 1) }
+Monsters deal 20% of Damage as Extra Fire
+{ Suffix Modifier "of A" (Tier: 1) }
+-10% maximum Player Resistances
+--------
+Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+`
+
+const change = (from, to) => ({ from, to })
+/** What PoB Redux answers about the build that is open in it */
+export const pobAnswers = {
+  get_character: { name: 'Demo Sorceress', level: 84, game: 'poe2' },
+  get_items: { slots: [{ slot: 'Ring 1', itemId: 1 }, { slot: 'Ring 2', itemId: 0 }] },
+  get_stats: { stats: { TotalDPS: 48200, CombinedDPS: 48200, TotalDotDPS: 0 } },
+  preview_item: {
+    slot: 'Ring 2',
+    item: 'Blood Coil, Sapphire Ring',
+    replaces: null,
+    delta: {
+      TotalEHP: change(9140, 10420),
+      Life: change(1985, 2080),
+      FireResist: change(61, 75),
+      ColdResist: change(47, 75)
+    },
+    requirementsShort: [],
+    othersShort: [],
+    notCounted: []
+  }
+}
+
+/** What the tabs were worth during the last week */
+export const stashReadings = [41, 44, 43.5, 52, 58, 57, 63, 66].flatMap((value, i) => {
+  const at = Date.now() - (8 - i) * 21 * 3_600_000
+  return [{ at, tab: 'Currency', value }, { at: at + 60_000, tab: 'Essence', value: 6 + i / 2 }]
+})
+
+const box = (x, y) => ({ x, y, width: 0.03, height: 0.045 })
+const reading = (over) => ({ status: 'ok', remnants: [], book: [], ...over })
+/** What the main process would read on the screen, in the order of the pictures */
+export const readings = {
+  stash: reading({
+    stash: {
+      tab: 'Currency',
+      isPartlyHidden: false,
+      items: [['Divine Orb', 52], ['Exalted Orb', 1240], ['Chaos Orb', 96], ['Orb of Annulment', 4], ['Perfect Exalted Orb', 2]]
+        .map(([name, count], i) => ({ name, count, box: box(0.05 + i * 0.05, 0.3) }))
+    }
+  }),
+  ritual: reading({
+    ritual: {
+      isPartlyHidden: false,
+      box: { x: 0.3, y: 0.25, width: 0.25, height: 0.4 },
+      items: [['Omen of Light', 1], ['Omen of Whittling', 1], ['Perfect Exalted Orb', 1], ['Chaos Orb', 9], ['Exalted Orb', 14]]
+        .map(([name, count], i) => ({ name, count, isUnique: false, box: box(0.32 + i * 0.045, 0.3 + (i % 3) * 0.1) }))
+    }
+  }),
+  expedition: reading({
+    remnants: [{ slots: 6, runes: [{ slot: 1, rune: 'Adaptive' }], uncertain: [], box: { x: 0.4, y: 0.3, width: 0.2, height: 0.05 } }]
+  }),
+  essences: reading({
+    essences: { names: ['Greater Essence of the Body', 'Greater Essence of Haste', 'Greater Essence of Ruin'], isCorrupted: false, box: { x: 0.5, y: 0.3, height: 0.12 } }
+  }),
+  rumours: reading({
+    rumours: {
+      lines: ['Crazed Chieftain...', 'Sulphite!', "It's dry at least..."].map((text, i) => ({ text, y: 0.3 + i * 0.04 })),
+      box: { x: 0.4, y: 0.25, width: 0.2, height: 0.3 }
+    }
+  })
+}
+
 const listing = (n, amount, currency, seller, minutes, isInstant) => ({
   id: String(n).padStart(64, '0'),
   listing: {
@@ -185,3 +292,31 @@ export const listings = [
   listing(6, 15, 'exalted', 'DemoExile#0006', 1500, true),
   listing(7, 1, 'chaos', 'DemoMerchant#0007', 2900, true)
 ]
+
+/** What a seller sees: one request that waits, and the services they posted */
+export const received = [{
+  id: 'demo-request',
+  service: 'The Arbiter of Ash',
+  price: { amount: 2, currency: 'divine' },
+  realm: 'poe2',
+  league: LEAGUE,
+  answer: null,
+  ageSeconds: 12,
+  buyer: { character: 'DemoBuyer', vouches: 9, positive: 9, negative: 0 }
+}]
+export const ownServices = [
+  { id: 'demo-own-1', title: 'The Arbiter of Ash', price: { amount: 2, currency: 'divine' }, realm: 'poe2', league: LEAGUE, hidden: null },
+  { id: 'demo-own-2', title: 'Xesht, We That Are One', price: { amount: 95, currency: 'exalted' }, realm: 'poe2', league: LEAGUE, hidden: 'expired' }
+]
+
+const minutesAgo = (minutes) => Date.now() - minutes * 60_000
+/** Who the player has something open with */
+export const contacts = {
+  received: [
+    { id: 'c1', player: 'StormMonkey', character: 'StormMonkey', about: 'The Arbiter of Ash', confirmed: false, whisperedAt: minutesAgo(3) },
+    { id: 'c2', player: 'DemoBuyer#0000', character: null, about: 'The Arbiter of Ash', confirmed: false, whisperedAt: minutesAgo(140) }
+  ],
+  sent: [
+    { id: 'c3', player: 'DemoSeller#0000', about: 'Trial of Chaos', message: '@DemoSeller Service: Trial of Chaos (PoEden)', state: 'accepted', canRate: true, whisperedAt: minutesAgo(25) }
+  ]
+}

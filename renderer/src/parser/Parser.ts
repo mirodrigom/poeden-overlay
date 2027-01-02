@@ -1280,10 +1280,21 @@ function parseModifiers(section: string[], item: ParsedItem) {
   return "SECTION_PARSED";
 }
 
+const SOCKETED_EFFECT_STATS = new Set([
+  "#% increased effect of Socketed Augment Items",
+  "#% increased effect of Socketed Runes",
+  "#% increased effect of Socketed Soul Cores",
+]);
+
 function applyAugmentSockets(item: ParsedItem) {
   performance.mark("applyAugmentSockets");
   // If we have any augment sockets
   if (item.augmentSockets) {
+    const increasedEffect = item.statsByType
+      .filter(({ stat }) => SOCKETED_EFFECT_STATS.has(stat.ref))
+      .flatMap(({ sources }) => sources)
+      .reduce((sum, { contributes }) => sum + (contributes?.value ?? 0), 0);
+
     // Count current mods that are of type Augment
     const augmentMods = item.newMods.filter(
       (mod) => mod.info.type === ModifierType.Augment,
@@ -1297,7 +1308,11 @@ function applyAugmentSockets(item: ParsedItem) {
       .toSorted((a, b) => b.length - a.length);
     const augs: BaseType[][] = [];
     for (let i = 0; i < statCombinations.length;) {
-      const foundAugs = determineAugments(augmentMods[0], statCombinations[i]);
+      const foundAugs = determineAugments(
+        augmentMods[0],
+        statCombinations[i],
+        increasedEffect,
+      );
       if (foundAugs.length) {
         augs.push(foundAugs);
         for (const combStat of statCombinations[i]) {
@@ -2096,7 +2111,8 @@ function modifiedBfs(
     const result = modifiedBfs(remaining - augValue, combo, available);
     combo.pop();
     if (result) {
-      if (!best || result.length < best.length) {
+      // An empty one is a search that gave up, not the shortest answer.
+      if (!best?.length || (result.length && result.length < best.length)) {
         best = result;
       } else if (result.length === best.length) {
         const resultMax = Math.max(
@@ -2124,6 +2140,7 @@ function modifiedBfs(
 function determineAugments(
   mod: ParsedModifier,
   statCalcs: StatCalculated[],
+  increasedEffect = 0,
 ): BaseType[] {
   if (mod.info.type !== ModifierType.Augment) return [];
   const augmentAppliedValue = statCalcs
@@ -2153,7 +2170,16 @@ function determineAugments(
     .map((augGroup) =>
       augGroup.filter((aug) => morePossibleAugments.has(aug.refName)),
     )
-    .find((f) => f.length);
+    .find((f) => f.length)
+    // The item shows the values already increased.
+    ?.map((aug) => ({
+      ...aug,
+      values: aug.values.map((value) =>
+        increasedEffect
+          ? Math.floor((value * (100 + increasedEffect)) / 100)
+          : value,
+      ),
+    }));
 
   if (!possibleAugments) return [];
 

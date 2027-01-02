@@ -4,7 +4,7 @@
 
 # PoEden Overlay
 
-**Prices, carries and the Vaal Temple planner over Path of Exile, without leaving the game.**
+**Know what an item is worth, if it is good for you and what to take, without leaving Path of Exile.**
 
 [![Windows installer](https://img.shields.io/badge/Windows-Installer-0078D4?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-setup.exe)
 [![Windows portable](https://img.shields.io/badge/Windows-Portable-5C2D91?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/releases/latest/download/PoEden-Overlay-windows-portable.exe)
@@ -17,13 +17,83 @@
 
 **Something fails?** [Report it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=bug.yml) · **An idea?** [Suggest it](https://github.com/mirodrigom/poeden-overlay/issues/new?template=idea.yml)
 
-[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Troubleshooting](#troubleshooting) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
-
-<img src="./docs/images/services.png" width="720" alt="Panel with the most searched services, their offers and prices. One offer shows the message for its seller.">
+[What it does](#what-it-does) · [By game](#everything-by-game) · [Requirements](#requirements) · [Install](#install) · [Troubleshooting](#troubleshooting) · [Report a problem](#report-a-problem) · [How it works](#how-it-works) · [poeden.com](https://poeden.com)
 
 </div>
 
 ## What it does
+
+### Know what it is worth
+
+`Ctrl + D` over an item. Currency and uniques show their price at once. For a rare, choose the modifiers that matter and see what others ask for.
+
+| A unique | A rare |
+| --- | --- |
+| <img src="./docs/images/price-unique.png" width="350" alt="A unique focus with its price, the change over 7 days and how to get it."> | <img src="./docs/images/price-rare.png" width="350" alt="A rare bow with the stats to search for and the listings found."> |
+
+### Know if it is good for you
+
+`Ctrl + Q` over a waystone marks what can kill you. Over equipment, it says what changes in your build, with the numbers of Path of Building through [PoB Redux](https://pobredux.com).
+
+| A waystone | A ring, against your build |
+| --- | --- |
+| <img src="./docs/images/waystone.png" width="350" alt="A waystone with two dangerous modifiers in red and one to be careful with in orange."> | <img src="./docs/images/build.png" width="350" alt="A ring that is better than the one of the build, with the change in life and resistances."> |
+
+### One key for what is on the screen
+
+`Ctrl + E` reads the screen and says what is worth taking.
+
+| A tab of the stash | The rewards of a Ritual |
+| --- | --- |
+| <img src="./docs/images/stash.png" width="350" alt="The value of a currency tab, its most valuable stacks and how it changed."> | <img src="./docs/images/ritual.png" width="350" alt="The Ritual rewards that are worth something, with their prices."> |
+
+| The recipes of a remnant | Island Rumours |
+| --- | --- |
+| <img src="./docs/images/expedition.png" width="350" alt="The most valuable recipes of an Expedition remnant, with their runes."> | <img src="./docs/images/rumours.png" width="350" alt="Three island rumours with stars, and the best one marked."> |
+
+| Essences: corrupt them or not? |
+| --- |
+| <img src="./docs/images/essences.png" width="350" alt="What the essences of a monster are worth, and what corrupting them can give."> |
+
+### Hire a carry, or sell yours
+
+The services of [PoEden](https://poeden.com) without leaving the game, with the reputation of each seller. A green dot means that they are playing now: press **Contact carry** and they see it over their game.
+
+<img src="./docs/images/services.png" width="720" alt="The services panel, with the most popular carries, their offers and prices.">
+
+If you are the seller, one click accepts and invites:
+
+<img src="./docs/images/request.png" width="384" alt="A request for a service over the game, with buttons to accept, say that you are busy or mute.">
+
+`Alt + C` shows only who contacted you and who you contacted, without the panel:
+
+<img src="./docs/images/whispers.png" width="304" alt="The list of whispers, with buttons to invite, whisper, and say that you traded.">
+
+### Your Vaal Temple, read from the screen
+
+**Read screen** copies your rooms and cards, and the planner says which to play and where.
+
+<img src="./docs/images/temple.png" width="720" alt="The temple planner with 18 tiles read from the Temple Console.">
+
+### See your wealth grow
+
+Each tab that you read with `Ctrl + E` is added to the chart. It is saved only on your computer.
+
+<img src="./docs/images/wealth.png" width="720" alt="A chart of what the tabs of the stash were worth during the week.">
+
+### Searches, written for you
+
+Choose what you want in a vendor item, a tablet or a waystone, and it writes the text for the search box of the game.
+
+<img src="./docs/images/vendors.png" width="720" alt="Modifiers to look for in a vendor, and the search that they make.">
+
+### Good pages, at hand
+
+<img src="./docs/images/links.png" width="720" alt="Links to pages of the community, such as poe.ninja, Maxroll and Craft of Exile.">
+
+The services, sellers, builds and prices in these images are made up.
+
+## Everything, by game
 
 | | | PoE 1 | PoE 2 |
 | --- | --- | :---: | :---: |
@@ -34,8 +104,11 @@
 | 💎 **Essences** (experimental) | `Ctrl + E` shows what the essences of an imprisoned monster are worth, and if corrupting them pays | — | ✅ |
 | 🩸 **Ritual** | `Ctrl + E` marks the rewards that are worth something. You choose from what price on the overlay itself | — | ✅ |
 | 📦 **Value of the stash** | `Ctrl + E` with a special tab open (currency, essences, runes…) shows what it is worth | — | ✅ |
+| 📈 **Wealth** | How much your tabs are worth over time. It is saved only on your computer | — | ✅ |
+| 🛡️ **Is it good for me?** | `Ctrl + Q` over a waystone marks its dangerous modifiers. Over equipment, it compares it with your build, through [PoB Redux](https://pobredux.com) | — | ✅ |
 | 🏝️ **Island Rumours** | `Ctrl + E` on Uncharted Waters says which island each rumour is about and which one is best. In English | — | ✅ |
-| 🧭 **Tablets and waystones** | You choose the modifiers and it writes the search for the stash. In English | — | ✅ |
+| 🧭 **Tablets, waystones and vendors** | You choose the modifiers and it writes the search for the stash or the vendor. In English | — | ✅ |
+| 🔗 **Links** | Good pages of the community, such as poe.ninja, Craft of Exile and the wiki. They open in your browser | ✅ | ✅ |
 | 🔎 **Stash searches** | Your saved searches, with one key | ✅ | ✅ |
 | 🗺️ **Cheat sheets** | Your own images, while you hold a key | ✅ | ✅ |
 | 💬 **Chat commands** | `/hideout` and others, with one key | ✅ | ✅ |
@@ -116,7 +189,7 @@ Reports are how this gets fixed. You need a GitHub account and about two minutes
    [![Something fails](https://img.shields.io/badge/🐞_Something_fails-Report_it-d73a4a?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/issues/new?template=bug.yml)
    [![An idea](https://img.shields.io/badge/💡_An_idea-Suggest_it-2ea043?style=for-the-badge)](https://github.com/mirodrigom/poeden-overlay/issues/new?template=idea.yml)
 
-3. **Fill it in.** What helps most depends on the problem:
+3. **Fill it in.** From the overlay, **Settings → Report a bug** opens it with your version, system and logs. What helps most depends on the problem:
 
    | Problem | Include |
    | --- | --- |
@@ -144,7 +217,7 @@ A security problem goes in a [private report](https://github.com/mirodrigom/poed
 
 - **Listings come from the trade site's internal endpoints (`/api/trade` for Path of Exile 1, `/api/trade2` for 2)**, as in Awakened PoE Trade and Exiled Exchange 2. [GGG's developer policy](https://www.pathofexile.com/developer/docs) does not allow using endpoints that it does not document, so using this is at your own risk.
 - Only the three routes that a price check needs are reachable; `main/specs/rules.test.mjs` checks this. PoEden's servers never receive the listings or your session.
-- One key press or click does one thing in the game. No message is sent for you.
+- One key press or click does one thing in the game. No message to another player is sent for you. Only chat commands are, such as `/hideout`, or `/invite` when you accept a request: one for each press or click.
 - It takes one picture of the screen for each key press, and only then. The picture is read on your computer and is not kept.
 - It does not read the game's memory or its configuration. It reads `Client.txt` only if you turn that on.
 - The API key stays in the main process, encrypted with the system keyring. Without a keyring, it is kept only until you close the app.
@@ -155,21 +228,11 @@ With `PROTON_ENABLE_WAYLAND=1`, for example to use HDR, X11 apps cannot see the 
 
 The overlay key, the price check, the chat commands and the stash searches work. The first time, KDE asks for permission to control the keyboard: the overlay uses it to copy the item under your cursor. Stash tab scrolling needs the game on X11, and widgets are hidden while you play. If the overlay is killed, the keys can stay taken until you open it again.
 
-## Screenshots
+## Settings
 
-| Price of a unique | Listings of a rare |
-| --- | --- |
-| <img src="./docs/images/price-unique.png" width="350" alt="A unique focus with its price, the change over 7 days and how to get it."> | <img src="./docs/images/price-rare.png" width="350" alt="A rare bow with the stats to search for and the listings found."> |
-
-**Vaal Temple**, after reading the screen:
-
-<img src="./docs/images/temple.png" width="720" alt="The temple planner with 18 tiles read from the Temple Console.">
-
-Settings live in the same panel, by section, and every change applies at once.
+They live in the same panel, by section, and every change applies at once.
 
 <img src="./docs/images/settings.png" width="720" alt="The settings of the panel, on the section for keys.">
-
-The services, sellers and prices in these images are made up.
 
 ## Development
 
@@ -191,7 +254,7 @@ cd main && npm ci && npm run dev
 
 ### Screenshots
 
-`npm run screenshots` in `main` makes the images of this page again, with the invented data of `main/build/demo`. Build the renderer first.
+`npm run screenshots` in `main` makes the images of this page again, with the invented data of `main/build/demo`. Build the renderer first. Run it before each release, as the images also show the version.
 
 ### Releases
 
